@@ -1,0 +1,24 @@
+{
+  "name": "portau-lens-public",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Warframe 波陶牌截图分析、对局日志与实验性决策模型",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "dev": "node scripts/serve.cjs",
+    "test": "node tests/hand-tracking.cjs && node tests/logs.cjs && node tests/dealer.cjs",
+    "desktop": "electron .",
+    "build:win": "node desktop/build.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/furyth666/portau-lens-public.git"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  },
+  "main": "desktop/main.cjs"
+}

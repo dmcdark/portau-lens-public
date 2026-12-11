@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 260" fill="none">
+<defs>
+ <linearGradient id="teal" x2=".75" y2="1"><stop stop-color="#20535a"/><stop offset="1" stop-color="#0a1726"/></linearGradient>
+ <linearGradient id="gold" x2=".65" y2="1"><stop stop-color="#ffedb3"/><stop offset=".38" stop-color="#c09855"/><stop offset=".7" stop-color="#ffe7ab"/><stop offset="1" stop-color="#af8449"/></linearGradient>
+ <linearGradient id="metal" x2=".3" y2="1"><stop stop-color="#b5fef0"/><stop offset="1" stop-color="#459489"/></linearGradient>
+ <radialGradient id="navy"><stop stop-color="#1b4145"/><stop offset="1" stop-color="#0e1a27"/></radialGradient>
+ <radialGradient id="glow"><stop stop-color="#258f83" stop-opacity=".28"/><stop offset="1" stop-color="#248179" stop-opacity="0"/></radialGradient>
+ <g id="spark"><path d="M0-10 1.6-2 7 0 1.6 2 0 10-1.6 2-7 0-1.6-2Z" fill="currentColor"/></g>
+ <g id="rays" stroke="currentColor" stroke-width=".75"><path d="M0-25V-39M3-23 5-31M6-23 9-34M9-22 12-29M12-21 18-31M14-19 20-26M17-17 27-27M19-14 26-20M21-12 31-18M22-9 29-12M23-6 34-9M23-3 31-5"/></g>
+ <g id="orbit"><use href="#rays"/><use href="#rays" transform="rotate(90)"/><use href="#rays" transform="rotate(180)"/><use href="#rays" transform="rotate(270)"/></g>
+ <g id="corner" stroke="currentColor" stroke-width=".9"><path d="M-42-67h26l-14 5q-5 1-6 8l-6 16Z"/><path d="M-42-54q10-2 12-13M-40-64h4l-4 5Z"/></g>
+ <g id="trim" stroke="currentColor"><rect x="-45" y="-70" width="90" height="140" rx="4" stroke-width=".8"/><use href="#corner"/><use href="#corner" transform="scale(-1 1)"/><use href="#corner" transform="scale(1 -1)"/><use href="#corner" transform="scale(-1 -1)"/><path d="M0-67 40 0 0 67-40 0Z" stroke-width=".65" opacity=".72"/><path d="M-16-67H16L0-43ZM-16 67H16L0 43Z" stroke-width=".7"/><path d="M0-60V60M-41 0h82" opacity=".62" stroke-width=".55"/><use href="#spark" y="-58"/><use href="#spark" y="58"/></g>
+</defs>
+<ellipse cx="186" cy="136" rx="184" ry="128" fill="url(#glow)"/>
+<g stroke="#68d7c7" stroke-width=".65" opacity=".45">
+ <circle cx="185" cy="132" r="112" stroke-dasharray="2 6"/><circle cx="185" cy="132" r="103"/>
+ <ellipse cx="185" cy="132" rx="159" ry="60" transform="rotate(-18 185 132)"/>
+ <ellipse cx="185" cy="132" rx="160" ry="50" transform="rotate(20 185 132)" stroke-dasharray="3 5"/>
+</g>
+<g color="#77daca"><use href="#spark" x="55" y="94"/><use href="#spark" x="302" y="187"/><use href="#spark" transform="translate(124 32) scale(.48)"/><use href="#spark" transform="translate(331 127) scale(.4)"/></g>
+<g color="#edce88"><use href="#spark" x="266" y="48"/><use href="#spark" transform="translate(78 191) scale(.68)"/><use href="#spark" transform="translate(52 155) scale(.4)"/><use href="#spark" transform="translate(203 23) scale(.56)"/></g>
+<g transform="translate(125 141) rotate(-26)" color="#74d8c6">
+ <rect x="-50" y="-75" width="100" height="150" rx="7" fill="url(#teal)" stroke="url(#metal)" stroke-width="1.55"/>
+ <use href="#trim"/><use href="#orbit"/><circle r="21" stroke="currentColor"/>
+ <path d="M6-18A19 19 0 1 0 6 18Q-20 1 6-18" fill="url(#metal)"/><use href="#spark" x="6"/>
+</g>
+<g transform="translate(246 141) rotate(26)" color="#80e4d0">
+ <rect x="-51" y="-75" width="102" height="150" rx="7" fill="url(#teal)" stroke="url(#metal)" stroke-width="1.55"/><use href="#trim"/><use href="#orbit"/>
+ <circle r="20" stroke="currentColor"/><circle r="12" fill="url(#metal)"/>
+ <path d="M0-28 5-6 28 0 5 6 0 28-5 6-28 0-5-6Z" fill="url(#metal)"/><path d="M0-10 6 0 0 10-6 0Z" fill="#144146"/>
+</g>
+<g transform="translate(185 124) scale(1.09)" color="#dfbb77">
+ <rect x="-52" y="-73" width="104" height="154" rx="8" fill="#04141f" opacity=".47"/>
+ <rect x="-50" y="-75" width="100" height="150" rx="7" fill="url(#navy)" stroke="url(#gold)" stroke-width="1.7"/>
+ <use href="#trim"/><use href="#orbit"/><circle r="34" stroke="url(#gold)" stroke-width=".55"/><circle r="24" stroke="url(#gold)" stroke-width=".75"/>
+ <path d="M0-47 6-12 19-20 12-6 38 0 12 6 19 20 6 12 0 47-6 12-19 20-12 6-38 0-12-6-19-20-6-12Z" fill="url(#gold)"/>
+ <path d="M0-29 6-6 20 0 6 6 0 29-6 6-20 0-6-6Z" fill="#0d2731"/><path d="M0-16 4 0 0 16-4 0Z" fill="url(#gold)"/>
+</g></svg>

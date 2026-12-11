@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../dist/forecast');
+const {handSplit,exchangeState}=portauTrades;
+const boxes=xs=>xs.map(x=>[x,0,330,410,0,0]);
+assert.equal(handSplit(boxes([1342,1675,2005,2486])),3);
+assert.equal(handSplit(boxes([1342,1675,2163,2486])),2);
+assert.equal(handSplit(boxes([1428,1754,2084,2412])),null);
+const state={me:[11,5,13,13],opp:[2,4,6,8],board:[3,10],jokers:[]};
+const before={state:{...state,me:[11,7,5,13]},scores:{player:6,dealer:2},fresh_slots:[],trade_slots:[0,1,2,3]};
+let info=exchangeState(before,state,{player:5,dealer:2},3);
+assert.deepEqual(info,{fresh:[3],eligible:[0,1,2]});
+info=exchangeState({...before,state,scores:{player:5,dealer:2},fresh_slots:[3]}, {...state,me:[11,13,13,7]}, {player:4,dealer:2},2);
+assert.deepEqual(info,{fresh:[2,3],eligible:[0,1]});
+assert.deepEqual(exchangeState(null,state,{player:5,dealer:2},3),{fresh:[3],eligible:[]});
+assert.deepEqual(exchangeState(before,{...state,me:[9,5,13,13]},{player:5,dealer:2},3).eligible,[]);
+console.log('PASS client paid draws, duplicate ranks, right-hand gap, missing and conflicting history');

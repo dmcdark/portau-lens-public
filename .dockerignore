@@ -1,0 +1,9 @@
+.git
+.venv
+node_modules
+out
+data
+vendor
+__pycache__
+*.bin
+.env*
