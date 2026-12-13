@@ -1,6 +1,6 @@
 {
   "name": "portau-lens-public",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Warframe 波陶牌截图分析、对局日志与实验性决策模型",
   "engines": {

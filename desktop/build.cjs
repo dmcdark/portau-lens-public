@@ -8,7 +8,7 @@ fs.copyFileSync(path.join(dest,'electron.exe'),path.join(dest,'Portau Lens.exe')
 fs.unlinkSync(path.join(dest,'electron.exe'));
 const app=path.join(dest,'resources','app');
 for(const dir of ['desktop','dist'])fs.mkdirSync(path.join(app,dir),{recursive:true});
-for(const name of ["desktop/main.cjs", "desktop/preload.cjs", "dist/app.js", "dist/capture.js", "dist/court-refs.js", "dist/fan.svg", "dist/forecast.js", "dist/index.html", "dist/log.js", "dist/mark.svg", "dist/model.js", "dist/observed-dealer.js", "dist/ranks.js", "dist/rules.js", "dist/scores.js", "dist/solver.js", "dist/style.css", "dist/vision.js"]){
+for(const name of ["desktop/main.cjs", "desktop/preload.cjs", "dist/app.js", "dist/capture.js", "dist/court-refs.js", "dist/fan.svg", "dist/forecast.js", "dist/hud.js", "dist/index.html", "dist/log.js", "dist/mark.svg", "dist/model.js", "dist/observed-dealer.js", "dist/ranks.js", "dist/rules.js", "dist/scores.js", "dist/solver.js", "dist/style.css", "dist/vision.js"]){
  fs.copyFileSync(path.join(root,name),path.join(app,name));
 }
 fs.copyFileSync(path.join(root,'package.json'),path.join(app,'package.json'));

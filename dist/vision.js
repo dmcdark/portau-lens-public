@@ -97,6 +97,14 @@ function engine({width:W,height:H,data}){
       if(q>top){top=q;best={x,y,sx,sy,l,quality:q}}
     }
     const xx=W/1920,yy=H/1080,fit=Math.min(xx,yy);
+    // A desktop screenshot can include the assistant beside a left-aligned
+    // game window. Use the same hand-edge score to verify that layout.
+    if(W/H>1.95){
+      for(const z of [.94,.96,.98,1])for(const dx of [-12,0,12])for(let dy=-30;dy<=40;dy+=5){
+        const scale=yy*z;
+        attempt((960+dx)*scale,H/2+dy*yy,scale,scale,.025);
+      }
+    }
     for(const [a,b] of [[fit,fit],[xx,yy],[yy,yy],[xx,xx]]){
      if(a>xx*1.25||b>yy*1.28)continue;
      for(const z of [1,.97,1.03,.93,1.07,.88,.82,.75,.68,1.12]){
@@ -297,7 +305,7 @@ function engine({width:W,height:H,data}){
  }
  return {pix,inside,align,read,refine,locateHandCard,courtSlot};
 }
-let models;
+let models,handModels;
 function signature(pix,box,du=0,dv=0){
  return btoa(String.fromCharCode(...feature(pix,box,true,du,dv).map(v=>128+Math.round(512*v)).map(v=>Math.min(255,Math.max(0,v)))));
 }
@@ -322,12 +330,25 @@ function remembered(rank,code,refs){
 }
 // Portrait ornaments are anchored to the left HUD in units of frame height.
 function portraitActor({data,width,height}){
+ const [rg,gg,bg]=hudGains({data,width,height});
+ // Window captures may retain a light title bar above the game HUD.
+ let top=0;
+ for(let y=0;y<height*.06;y++){
+   const light=[.11,.16,.20].every(f=>{
+     const k=4*(y*width+Math.floor(f*height));
+     return Math.min(data[k]*rg,data[k+1]*gg,data[k+2]*bg)>215;
+   });
+   if(!light)break;
+   top=y+1;
+ }
+ if(top<height*.009||top>=height*.06)top=0;
+ const hudHeight=height-top;
  function glow(cx,cy,red){
    let hits=0;
    for(let j=0;j<15;j++)for(let i=0;i<15;i++){
-     const x=Math.floor((cx+(i-7)*.002)*height),y=Math.floor((cy+(j-7)*.002)*height);
+     const x=Math.floor((cx+(i-7)*.002)*hudHeight),y=top+Math.floor((cy+(j-7)*.002)*hudHeight);
      if(x<0||x>=width||y<0||y>=height)continue;
-     const k=4*(y*width+x),r=data[k],g=data[k+1],b=data[k+2];
+     const k=4*(y*width+x),r=Math.min(255,data[k]*rg),g=Math.min(255,data[k+1]*gg),b=Math.min(255,data[k+2]*bg);
      if(red?(r>155&&r-g>42&&r-b>28):(g>155&&b>180&&g-r>32))hits++;
    }
    return hits/225;
@@ -362,11 +383,15 @@ function scan(img,personal=[]) {
  });
  const {pix,inside,align,read,locateHandCard,courtSlot}=engine(img);
  const refs=[...(globalThis.portauCourtRefs||[]),...personal];
+ // Reviewed court artwork also helps register a displaced card before
+ // its rank is known. Personal corrections still apply after registration.
+ if(!handModels)handModels=models.concat((globalThis.portauCourtRefs||[]).map(
+   ref=>({rank:ref.rank,face:true,v:vector(ref.code)})));
  const a=align(),quality=a.quality;
  if(quality<.36)throw new Error('未找到完整牌桌，请使用未裁剪、无遮挡的对局截图。');
  let seen=0;
  const hand=seat=>a[seat].map((box,i)=>{
-    const {box:b,light,...g}=locateHandCard(box,seat,i,models);
+    const {box:b,light,...g}=locateHandCard(box,seat,i,handModels);
     if(light>.32&&g.value>.38)seen++;
     const unknown=light<.25||g.value<.34;
     // A paid exchange spreads the hand, weakening whole-layout alignment
@@ -443,6 +468,7 @@ function scan(img,personal=[]) {
  }
  return {quality,name:a.name,me,opp,board,placementGlow:placementGlow(img,board),actor:portraitActor(img)};
 }
+const hudGains=typeof module==='undefined'?globalThis.portauHudGains:require('./hud.js');
 globalThis.readPortauActor=portraitActor;
 globalThis.scanPortau=scan;
 if(typeof module!=='undefined')module.exports={portraitActor,signature,remembered,layouts,slot,engine,feature,scan};

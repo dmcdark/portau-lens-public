@@ -73,8 +73,10 @@ function runs(arr,min){
 function readPortauScores({width:w,height:h,data}){
  const margin=Math.floor(h*.034),W=Math.min(w-margin,Math.ceil(h*.226));
  if(W<8||h<300)return {me:null,opp:null};
+ const [rg,gg,bg]=hudGains({width:w,height:h,data});
  const buf=new Uint8Array(W*h);
- for(let y=0;y<h;y++)for(let x=0,i=(y*w+margin)*4;x<W;x++,i+=4)buf[y*W+x]=Math.min(data[i],data[i+1],data[i+2]);
+ for(let y=0;y<h;y++)for(let x=0,i=(y*w+margin)*4;x<W;x++,i+=4)
+   buf[y*W+x]=Math.min(255,data[i]*rg,data[i+1]*gg,data[i+2]*bg);
  function digit(l,r,t,b,threshold){
   while(t<b&&buf.subarray(t*W+l,t*W+r).every(z=>z<threshold))t++;
   while(b>t&&buf.subarray((b-1)*W+l,(b-1)*W+r).every(z=>z<threshold))b--;
@@ -100,7 +102,10 @@ function readPortauScores({width:w,height:h,data}){
  }
  function locate(lo,hi){
   const results=[];
-  for(const threshold of [190,165,215]){
+  for(const threshold of [190,165,215,235]){
+   // A bright glow can merge the text line with its background. Isolate
+   // the white stroke cores only if the usual thresholds found no reading.
+   if(threshold===235&&results.length)break;
    const rows=new Uint16Array(h);
    for(let y=Math.floor(lo*h);y<h*hi;y++)for(let i=y*W;i<(y+1)*W;i++)if(buf[i]>=threshold)rows[y]++;
    for(const [t,b] of runs(rows,Math.max(1,h*.002))){
@@ -137,5 +142,6 @@ function readPortauScores({width:w,height:h,data}){
  }
  return {opp:locate(.05,.188),me:locate(.63,.91)};
 }
+const hudGains=typeof module==='undefined'?globalThis.portauHudGains:require('./hud.js');
 globalThis.readPortauScores=readPortauScores;
 })();
