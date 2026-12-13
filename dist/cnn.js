@@ -24,8 +24,6 @@ async function captionActor(source,fallback){
  turnContext.drawImage(source,0,0,Math.round(height*.29),height,0,0,288,1000);
  const image=turnContext.getImageData(0,0,288,1000);
  const actor=await inferCNN(new Uint8Array(image.data.buffer));
- document.getElementById('turnStatus').textContent=actor===null?'回合 · 光效判断':
-   '文字 + CNN · '+({me:'我方',opp:'庄家',unknown:'等待确认'})[actor];
  return actor??fallback;
 }
 function cropHands(img,cards){
@@ -58,7 +56,5 @@ async function classifyHands(img,scan){
    card.code=null;
    card.unsure=card.rawUnsure=!visible||card.light<.44||scan.quality<.50||confidence<.80;
  });
- const minimum=Math.round(100*Math.min(...stats.map(s=>s.confidence)));
- document.getElementById('cnnStatus').textContent='CNN 手牌 · 最低置信度 '+minimum+'%';
  return stats;
 }

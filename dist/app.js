@@ -119,7 +119,7 @@ function draw(){
  const note=live&&!known?'比分未填全，补全后更新建议。':'';
  const warning=(doubts.size?'请先核对带问号的牌。':'')+note;
  const method=live?'按当前比分和明牌模拟到终局，考虑随机补牌。':'只看现有手牌，不计补牌和付费换牌。净分是本次推演中我方得分减去对手得分。';
- $('method').textContent=method;
+ $('analysisNotes').hidden=true;
  $('choices').hidden=true;
  if(full||missing||noMove||unidentified||pending){
    const [title,desc]=pending?['正在识别','正在定位桌面和双方手牌…']:full?['牌局已结束',known?'我方 '+mine+' 分，对手 '+theirs+' 分。':'13 个牌位均已填满。']:unidentified?['请先补全手牌','点击带问号的空白手牌，选择截图中的点数。']:missing?['等待牌局','导入截图，或手动标出已占牌位并填写双方手牌。']:liveActor!=='me'?[liveActor==='opp'?'等待庄家行动':'请确认行动方','轮到你且画面稳定时，可点「确认我方回合」。']:['请核对当前牌面',!known?'请填写双方比分。':invalidCounts()?'同点数牌或小丑超过四张，请检查手牌与桌面。':doubts.size?'请确认带问号的手牌和桌面位置。':'请补全双方各四张手牌。'];
@@ -198,6 +198,7 @@ function draw(){
  }).join('');
  $('more').hidden=candidates.length<=4;
  $('more').textContent=expanded?'收起':'展开其余 '+(candidates.length-4)+' 种选择';
+ $('analysisNotes').hidden=false;
  $('method').textContent=(candidates.limited?'分支较多，已完成 '+candidates.depth+' 步。':'')+explain;
 }
 function change(){demoMode=false;manualWaiting=false;mode=fromShot?'截图校对':'手动牌局';if(fromShot)advise();else notice('');refresh()}
@@ -320,10 +321,7 @@ function renderRecognizer(){
  for(const button of recognizerButtons){
    button.setAttribute('aria-pressed',String((button.dataset.recognizer==='cnn')===useCNN));
  }
- $('cnnStatus').hidden=!useCNN;
- $('cnnStatus').textContent='';
- $('turnStatus').hidden=!useCNN;
- $('turnStatus').textContent='回合 · 文字 + CNN';
+
 }
 renderRecognizer();
 async function recognize(img,actor){

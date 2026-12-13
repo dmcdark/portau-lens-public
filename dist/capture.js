@@ -1,6 +1,6 @@
 /* Capture only after explicit selection. Compare recognized observations so
    animation outside the table cannot create a second log entry. */
-function installCapture({useCNN,blocked,recognize,accept,stale,stopped,matchId}){
+function installCapture({useCNN=()=>false,blocked,recognize,accept,stale,stopped,matchId}){
  const el=id=>document.getElementById(id);
  const start=el('captureStart'),status=el('captureStatus'),dialog=el('sourcePicker');
  const desktop=window.portauDesktop;
@@ -26,7 +26,6 @@ function installCapture({useCNN,blocked,recognize,accept,stale,stopped,matchId})
  const nativeCtx=native.getContext('2d');
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  video.muted=true;video.playsInline=true;
- let sourceName='';
  let stream=null,timer=0,generation=0,previous='',last='',lastFrame=-1;
  let dealerSaved=false,retryAfter=0,episodeId=null;
  let cleanSince=null;
@@ -113,7 +112,7 @@ function installCapture({useCNN,blocked,recognize,accept,stale,stopped,matchId})
       last=key;
      }
      saveDealerFrame(obs.actor,id);
-     show(false,'实时识别中 · '+(sourceName?sourceName+' · ':'')+w+'×'+h+' · '+actorText[obs.actor]);
+     show(false,actorText[obs.actor]);
     }
    }
   }catch(err){if(id===generation)stop('抓取停止：'+err.message);return}
@@ -141,7 +140,6 @@ function installCapture({useCNN,blocked,recognize,accept,stale,stopped,matchId})
  };
  el('sourceConfirm').onclick=async()=>{
   const id=el('sourceList').value;if(!id)return;
-  sourceName=el('sourceList').selectedOptions[0].textContent;
   dialog.close();try{await desktop.select(id);await begin()}catch(err){stop(err.message)}
  };
  const pin=el('pin');pin.hidden=!desktop;

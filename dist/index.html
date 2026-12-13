@@ -7,7 +7,7 @@
 <title>Portau Lens · 波陶牌助手</title>
 <meta name="description" content="粘贴波陶牌对局截图，在本地识别双方手牌与桌面，推演下一步。">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -29,7 +29,7 @@
 </defs></svg>
 <header><div class="wrap nav">
  <div class="brand"><img src="mark.svg" width="38" height="38" alt=""><span>Portau <em>Lens</em></span><div class="divider"></div><span class="zh">波陶牌助手</span></div>
- <div class="links"><span class="local"><svg><use href="#shield"/></svg>截图仅在本地处理</span><button class="quiet" id="openHelp"><svg><use href="#help"/></svg>使用说明</button></div>
+ <div class="links"><button class="quiet" id="openHelp"><svg><use href="#help"/></svg>使用说明</button></div>
 </div></header>
 <section id="floatPanel" hidden><div class="row spread"><b>Portau Lens</b><button class="chip" id="expandPanel">返回牌桌</button></div><h2 id="floatMove"></h2><p id="floatStatus"></p><label class="float-opacity">不透明度 <input id="floatOpacity" type="range" min="35" max="100" value="78" aria-label="浮窗不透明度"><output id="floatPercent" for="floatOpacity">78%</output></label></section>
 <main class="wrap">
@@ -43,19 +43,20 @@
  <div role="status" id="saveMsg" hidden></div>
  <div class="layout">
   <section class="left">
-   <div class="row captureBar"><button class="primary" id="captureStart">实时抓取</button><div id="recognitionMode" class="segments" role="group" aria-label="手牌与回合识别">
-    <button type="button" data-recognizer="cnn" aria-pressed="true">CNN 识别</button>
-    <button type="button" data-recognizer="classic" aria-pressed="false">传统识别</button>
-   </div><button class="chip" id="compact" hidden>悬浮建议</button><button class="chip" hidden id="pin" aria-pressed="false">窗口置顶</button><button id="myTurn" class="chip" hidden>确认我方回合</button><strong id="cnnStatus">CNN 手牌</strong><span id="turnStatus">回合 · 文字 + CNN</span><span id="captureStatus" role="status">请在我方回合开始抓取</span></div>
+   <section class="capturePanel" aria-labelledby="captureTitle"><div class="row captureBar"><h2 id="captureTitle">牌桌画面</h2><button class="primary" id="captureStart">实时抓取</button><div id="recognitionMode" class="segments" role="group" aria-label="识别算法">
+     <button type="button" data-recognizer="cnn" aria-pressed="true">CNN 识别</button>
+     <button type="button" data-recognizer="classic" aria-pressed="false">传统识别</button>
+    </div><button class="chip" id="compact" hidden>悬浮建议</button><button class="chip" hidden id="pin" aria-pressed="false">窗口置顶</button><button id="myTurn" class="chip" hidden>确认我方回合</button><span id="captureStatus" role="status"></span></div>
    <div id="drop" class="drop">
     <input id="uploadFile" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
     <div id="blank">
-     <img src="fan.svg" alt="" class="fan">
+
      <div class="dropcopy">
       <h2>导入对局截图</h2>
       <p>拖放图片，或按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴</p>
       <button class="primary" id="choose"><svg><use href="#upload"/></svg>选择图片</button>
      </div>
+     <img src="fan.svg" alt="" class="fan">
     </div>
     <div id="preview" hidden>
      <button class="previewPic" id="zoomShot" aria-label="放大查看截图"><canvas id="shot"></canvas></button>
@@ -64,9 +65,10 @@
     <span class="shade" hidden id="space">松开以识别截图</span>
    </div>
    <details id="samples"><summary>保存截图训练样本</summary><label>画面类型 <select id="sampleKind"><option value="game">完整游戏截图</option><option value="result">结算图</option><option value="assistant">助手界面</option></select></label>
-   <button id="saveSample" class="chip">导出原图与当前标注</button><span id="sampleStatus" role="status"></span></details>
+   <button id="saveSample" class="chip">导出原图与当前标注</button><span id="sampleStatus" role="status"></span>
    <output id="dealerSampleStatus" role="status"></output>
-   <output id="autoSampleStatus" role="status"></output>
+   <output id="autoSampleStatus" role="status"></output></details>
+   </section>
    <div id="notice" role="status" hidden></div>
    <div class="panel editor">
     <div class="row spread"><h2><svg><use href="#cards"/></svg>桌面牌位</h2>
@@ -85,12 +87,13 @@
    <div class="row spread"><h2><svg><use href="#diamond"/></svg>推荐出牌</h2>
     <div class="segments" id="depth" aria-label="推演模式" role="group"><button data-value="0" aria-pressed="true">实战</button><button data-value="3" aria-pressed="false">3 步</button><button data-value="5" aria-pressed="false">5 步</button><button data-value="7" aria-pressed="false">7 步</button></div>
    </div>
+   <div id="result" aria-live="polite"></div>
    <div class="scoreline">
     <label>我方 <input type="number" id="mine" min="0" max="99" step="1" inputmode="numeric" placeholder="分数"></label>
     <span id="gap"></span>
     <label>对手 <input type="number" id="theirs" min="0" max="99" step="1" inputmode="numeric" placeholder="分数"></label>
    </div>
-   <div id="result" aria-live="polite"></div>
+
    <div id="choices" hidden>
     <h3><svg><use href="#chart"/></svg>出牌对比</h3>
     <table><thead><tr><th>首手</th><th>本手得分</th><th id="netTitle">模拟胜率</th></tr></thead><tbody id="compare"></tbody></table>
@@ -103,7 +106,7 @@
      <div id="tradeSlots" role="group" aria-label="本手允许换掉的牌"></div>
     </div>
    </div>
-   <p class="method" id="method"></p>
+   <details id="analysisNotes" hidden><summary>推演说明</summary><p class="method" id="method"></p></details>
   </aside>
  </div>
  <footer><span>Warframe · Portau 非官方工具</span><a target="_blank" rel="noopener noreferrer" href="https://www.warframe.com/zh-hans/portau-rules">官方规则</a></footer>
@@ -142,6 +145,6 @@
 </dialog>
 <dialog id="sourcePicker"><h2>选择游戏窗口或显示器</h2><p>助手可以放在副屏。请选择 Warframe 窗口，或游戏所在的显示器。</p><select id="sourceList" aria-label="画面来源"></select><div class="row"><button class="primary" id="sourceConfirm">开始识别</button><button class="close">取消</button></div></dialog>
 <dialog id="viewer"><div class="row spread"><h2>截图核对</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><canvas id="big"></canvas></dialog>
-<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=5"></script><script src="rules.js"></script><script src="observed-dealer.js"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=5"></script><script src="log.js?v=6"></script><script src="capture.js?v=7"></script><script src="cnn.js"></script><script src="app.js?v=7"></script>
+<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=5"></script><script src="rules.js"></script><script src="observed-dealer.js"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=5"></script><script src="log.js?v=6"></script><script src="capture.js?v=8"></script><script src="cnn.js?v=8"></script><script src="app.js?v=8"></script>
 </body>
 </html>
