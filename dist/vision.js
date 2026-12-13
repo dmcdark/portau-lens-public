@@ -343,21 +343,26 @@ function portraitActor({data,width,height}){
  }
  if(top<height*.009||top>=height*.06)top=0;
  const hudHeight=height-top;
- function glow(cx,cy,red){
+ function glow(cx,red,scale){
+   // The upper and lower HUDs scale from their respective screen edges.
+   const size=hudHeight*scale;
+   const centerY=red?top+.223*size:height-.207*size;
    let hits=0;
    for(let j=0;j<15;j++)for(let i=0;i<15;i++){
-     const x=Math.floor((cx+(i-7)*.002)*hudHeight),y=top+Math.floor((cy+(j-7)*.002)*hudHeight);
+     const x=Math.floor((cx+(i-7)*.002)*size),y=Math.floor(centerY+(j-7)*.002*size);
      if(x<0||x>=width||y<0||y>=height)continue;
      const k=4*(y*width+x),r=Math.min(255,data[k]*rg),g=Math.min(255,data[k+1]*gg),b=Math.min(255,data[k+2]*bg);
      if(red?(r>155&&r-g>42&&r-b>28):(g>155&&b>180&&g-r>32))hits++;
    }
    return hits/225;
  }
- function lit(y,red){
-   return Math.min(glow(.060,y,red),glow(.252,y,red))>=.14&&
-     Math.max(glow(.097,y,red),glow(.215,y,red))>=.055;
+ function lit(red){
+   // Both ornaments and the frame must agree at the same HUD scale.
+   return [1,.75,.95,.90,.85,.80].some(scale=>
+     glow(.060,red,scale)>=.14&&glow(.252,red,scale)>=.14&&
+     Math.max(glow(.097,red,scale),glow(.215,red,scale))>=.055);
  }
- const me=lit(.793,false),opp=lit(.223,true);
+ const me=lit(false),opp=lit(true);
  return me===opp?'unknown':me?'me':'opp';
 }
 // A placement sends a diffuse cyan plume above one slot. Sample above the
