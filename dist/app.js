@@ -287,7 +287,7 @@ function release(){
  $('preview').hidden=true;$('blank').hidden=false;
 }
 function reset(isExample){
- stopCapture();liveActor='me';livePrior=null;observedTurn=null;
+ capture?.stopCapture();liveActor='me';livePrior=null;observedTurn=null;
  if(!flushEntry())return;
  clearTradeSlots();demoMode=isExample;appendEntry=true;manualWaiting=false;original=null;statusMessage();
  revision++;$('board').closest('.editor').inert=false;pending=false;fromShot=false;doubts.clear();markJoker=false;release();notice('');
@@ -358,7 +358,8 @@ function applyRead(obs,c){
  advise();
 }
 $('myTurn').onclick=()=>{liveActor='me';$('myTurn').hidden=true;refresh()};
-const {stopCapture,rescan}=installCapture({
+$('captureStart').hidden=!window.portauDesktop;
+const capture=window.portauDesktop && installCapture({
  useCNN:()=>useCNN,
  matchId:()=>book.current()?.match_id??null,
  stopped:()=>{liveFrame=null;livePrior=null;$('myTurn').hidden=true},
@@ -391,7 +392,7 @@ for(const button of recognizerButtons){
    useCNN=next;
    try{localStorage.setItem('portau.recognizer',next?'cnn':'classic')}catch{}
    renderRecognizer();
-   if(rescan())return;
+   if(capture?.rescan())return;
    if(!sourceImage||$('preview').hidden)return;
    if(mode==='截图校对'||(original&&JSON.stringify(rawScores())!==JSON.stringify(original.scores))){
      notice('已保留手动校对，下次识别将使用所选模式。',true);
@@ -420,7 +421,7 @@ for(const button of recognizerButtons){
  };
 }
 async function load(file){
- stopCapture();liveActor='me';livePrior=null;observedTurn=null;
+ capture?.stopCapture();liveActor='me';livePrior=null;observedTurn=null;
  if(!flushEntry())return;
  clearTradeSlots();demoMode=false;appendEntry=true;manualWaiting=false;original=null;statusMessage();
  const id=++revision;
@@ -689,7 +690,7 @@ function renderLogs(openId){
 $('saveSample').onclick=async()=>{
  const output=$('sampleStatus');
  try{
-  if(!sourceImage)throw Error('请先导入原图或抓取游戏画面');
+  if(!sourceImage)throw Error('请先导入原图');
   const kind=$('sampleKind').value,game=book.current(),annotation=kind==='game'?{state:snapshotState(),scores:rawScores(),uncertain:[...doubts]}:null;
   const raw=sourceImage,observation=original;
   const blob=raw instanceof Blob?raw:await new Promise(resolve=>raw.toBlob(resolve,'image/png'));

@@ -24,6 +24,8 @@ npm run desktop
 
 ## 网页版
 
+[打开 Portau Lens 网页版](https://furyth666.github.io/portau-lens-public/)。选择、拖入或粘贴一张完整牌桌截图，即可在浏览器本地识别并查看出牌建议。也可以直接录入牌面。每次出牌后导入下一张截图即可。
+
 在项目目录运行 `npm start`（Node.js 22+），或用 Docker 运行 `docker compose up --build -d`。打开 [本地页面](http://127.0.0.1:8080)，拖入或粘贴完整牌桌截图，保留双方手牌、中央牌位和比分。
 
 桌面版和网页版各自保存日志。在 **对局日志** 中记录实际操作和终局比分，可导出 JSON，也可导入已有记录。
