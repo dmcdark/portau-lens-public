@@ -235,3 +235,6 @@ body.compact > :not(#floatPanel){display:none!important}
 
 #policyControl{display:flex;align-items:center;gap:.65em;margin-top:12px;color:var(--sub)}
 #policyControl select{font:inherit;color:var(--text);background:var(--panel,#111b28);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+
+#recognitionMode button{padding:0 10px;white-space:nowrap}
+#recognitionMode{flex:none}

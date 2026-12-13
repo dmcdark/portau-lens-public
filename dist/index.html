@@ -7,7 +7,7 @@
 <title>Portau Lens · 波陶牌助手</title>
 <meta name="description" content="粘贴波陶牌对局截图，在本地识别双方手牌与桌面，推演下一步。">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -43,7 +43,10 @@
  <div role="status" id="saveMsg" hidden></div>
  <div class="layout">
   <section class="left">
-   <div class="row captureBar"><button class="primary" id="captureStart">实时抓取</button><button class="chip" id="compact" hidden>悬浮建议</button><button class="chip" hidden id="pin" aria-pressed="false">窗口置顶</button><button id="myTurn" class="chip" hidden>确认我方回合</button><span id="captureStatus" role="status">请在我方回合开始抓取</span></div>
+   <div class="row captureBar"><button class="primary" id="captureStart">实时抓取</button><div id="recognitionMode" class="segments" role="group" aria-label="手牌与回合识别">
+    <button type="button" data-recognizer="cnn" aria-pressed="true">CNN 识别</button>
+    <button type="button" data-recognizer="classic" aria-pressed="false">传统识别</button>
+   </div><button class="chip" id="compact" hidden>悬浮建议</button><button class="chip" hidden id="pin" aria-pressed="false">窗口置顶</button><button id="myTurn" class="chip" hidden>确认我方回合</button><strong id="cnnStatus">CNN 手牌</strong><span id="turnStatus">回合 · 文字 + CNN</span><span id="captureStatus" role="status">请在我方回合开始抓取</span></div>
    <div id="drop" class="drop">
     <input id="uploadFile" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
     <div id="blank">
@@ -139,6 +142,6 @@
 </dialog>
 <dialog id="sourcePicker"><h2>选择游戏窗口或显示器</h2><p>助手可以放在副屏。请选择 Warframe 窗口，或游戏所在的显示器。</p><select id="sourceList" aria-label="画面来源"></select><div class="row"><button class="primary" id="sourceConfirm">开始识别</button><button class="close">取消</button></div></dialog>
 <dialog id="viewer"><div class="row spread"><h2>截图核对</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><canvas id="big"></canvas></dialog>
-<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=4"></script><script src="rules.js"></script><script src="observed-dealer.js"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=5"></script><script src="log.js?v=6"></script><script src="capture.js"></script><script src="app.js?v=6"></script>
+<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=5"></script><script src="rules.js"></script><script src="observed-dealer.js"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=5"></script><script src="log.js?v=6"></script><script src="capture.js?v=7"></script><script src="cnn.js"></script><script src="app.js?v=7"></script>
 </body>
 </html>

@@ -93,6 +93,7 @@ function invalidCounts(){
 const selectedPolicy='observed-dealer-mix-v1';
 const policyNames={[selectedPolicy]:'实战庄家','visible-search-v1':'明牌推演'};
 function refresh(persist=true){
+ for(const button of recognizerButtons)button.disabled=pending;
  selected=0;expanded=false;editor();
  const {mine,theirs,known}=scores(),margin=mine-theirs;
  $('gap').className=!known||!margin?'':margin<0?'down':'up';
@@ -312,8 +313,28 @@ document.addEventListener('dragleave',()=>{dragging=Math.max(0,dragging-1);if(!d
 document.addEventListener('drop',e=>{
  e.preventDefault();dragging=0;drag(false);const f=e.dataTransfer.files[0];if(f)load(f)
 });
-function recognize(img){
+const recognizerButtons=$('recognitionMode').querySelectorAll('button');
+let useCNN=true;
+try{useCNN=localStorage.getItem('portau.recognizer')!=='classic'}catch{}
+function renderRecognizer(){
+ for(const button of recognizerButtons){
+   button.setAttribute('aria-pressed',String((button.dataset.recognizer==='cnn')===useCNN));
+ }
+ $('cnnStatus').hidden=!useCNN;
+ $('cnnStatus').textContent='';
+ $('turnStatus').hidden=!useCNN;
+ $('turnStatus').textContent='回合 · 文字 + CNN';
+}
+renderRecognizer();
+async function recognize(img,actor){
  const x=scanPortau(img,personalCourts);
+ let cnn=null;
+ if(useCNN){
+   x.actor=actor??await captionActor($('shot'),x.actor);
+   cnn=await classifyHands(img,x);
+ }else{
+   x.actor=actor??x.actor;
+ }
  let score={me:null,opp:null};
  try{score=readPortauScores(img)}catch{}
  const uncertain=[];
@@ -325,21 +346,22 @@ function recognize(img){
   x[seat].forEach((card,i)=>{if(card.rawUnsure)rawUncertain.push(seat+i)});
  }
  const split=portauTrades.handSplit(x.me.map(b=>b.box));
- return {actor:x.actor,placementGlow:x.placementGlow,split,rawHands,codes,rawUncertain,boxes:{me:x.me.map(b=>b.box),opp:x.opp.map(b=>b.box),board:x.board.map(b=>b.box)},state:{board:x.board.filter(b=>b.taken).map(b=>b.rank),jokers:x.board.filter(b=>b.joker).map(b=>b.rank),
+ return {cnn,actor:x.actor,placementGlow:x.placementGlow,split,rawHands,codes,rawUncertain,boxes:{me:x.me.map(b=>b.box),opp:x.opp.map(b=>b.box),board:x.board.map(b=>b.box)},state:{board:x.board.filter(b=>b.taken).map(b=>b.rank),jokers:x.board.filter(b=>b.joker).map(b=>b.rank),
   me:x.me.map(b=>b.rank),opp:x.opp.map(b=>b.rank)},score,uncertain};
 }
 function applyRead(obs,c){
  state=obs.state;doubts=new Set(obs.uncertain);setScores(obs.score.me,obs.score.opp);
  fromShot=true;mode='截图识别';
- const prev=book.current()?.entries.at(-1);
+ const prev=book.current()?.entries.at(appendEntry?-1:-2);
  splitAt=obs.split;handCodes=obs.codes;
  const tracked=portauTrades.exchangeState(prev,state,rawScores(),splitAt);
  freshSlots=tracked.fresh;tradeSlots=tracked.eligible;
- original={actor:obs.actor,state:snapshotState(),unassisted:obs.rawHands,unassisted_uncertain:obs.rawUncertain,scores:rawScores(),uncertain:[...doubts],width:c.width,height:c.height,boxes:obs.boxes};
+ original={recognizer:obs.cnn?"cnn":"classic",cnn:obs.cnn,actor:obs.actor,state:snapshotState(),unassisted:obs.rawHands,unassisted_uncertain:obs.rawUncertain,scores:rawScores(),uncertain:[...doubts],width:c.width,height:c.height,boxes:obs.boxes};
  advise();
 }
 $('myTurn').onclick=()=>{liveActor='me';$('myTurn').hidden=true;refresh()};
-const stopCapture=installCapture({
+const {stopCapture,rescan}=installCapture({
+ useCNN:()=>useCNN,
  matchId:()=>book.current()?.match_id??null,
  stopped:()=>{liveFrame=null;livePrior=null;$('myTurn').hidden=true},
 
@@ -364,6 +386,41 @@ const stopCapture=installCapture({
   applyRead(obs,c);mode='实时识别';refresh();return !unsaved;
  }
 });
+for(const button of recognizerButtons){
+ button.onclick=async()=>{
+   const next=button.dataset.recognizer==='cnn';
+   if(next===useCNN||pending||!flushEntry())return;
+   useCNN=next;
+   try{localStorage.setItem('portau.recognizer',next?'cnn':'classic')}catch{}
+   renderRecognizer();
+   if(rescan())return;
+   if(!sourceImage||$('preview').hidden)return;
+   if(mode==='截图校对'||(original&&JSON.stringify(rawScores())!==JSON.stringify(original.scores))){
+     notice('已保留手动校对，下次识别将使用所选模式。',true);
+     return;
+   }
+   const id=++revision;
+   const c=$('shot');
+   pending=true;
+   $('board').closest('.editor').inert=true;
+   refresh(false);
+   try{
+     const obs=await recognize(c.getContext('2d').getImageData(0,0,c.width,c.height));
+     if(id!==revision)return;
+     liveActor=obs.actor;
+     $('myTurn').hidden=liveActor!=='unknown';
+     applyRead(obs,c);
+   }catch(err){
+     if(id===revision)notice('重新识别失败，已保留上次结果。'+err.message);
+   }finally{
+     if(id===revision){
+       pending=false;
+       $('board').closest('.editor').inert=false;
+       refresh();
+     }
+   }
+ };
+}
 async function load(file){
  stopCapture();liveActor='me';livePrior=null;observedTurn=null;
  if(!flushEntry())return;
@@ -385,7 +442,8 @@ async function load(file){
    $('preview').hidden=false;$('blank').hidden=true;
    await new Promise(r=>setTimeout(r,16));if(id!==revision)return;
    if(c.width<600||c.height<320||c.width/c.height<1.23)throw Error('请使用包含上下手牌和完整桌面的横向截图。');
-   const obs=recognize(ctx.getImageData(0,0,c.width,c.height));
+   const obs=await recognize(ctx.getImageData(0,0,c.width,c.height));
+   if(id!==revision)return;
    liveActor=obs.actor;$('myTurn').hidden=liveActor!=='unknown';
    applyRead(obs,c);
    if(!state.board.length)notice('未检测到已占牌位，请对照截图补全桌面。');
@@ -440,7 +498,7 @@ function saveObservation(){
   if(step.actual_action?.kind==='pass')observedDiscards.push(...step.state.me.filter(Number.isInteger));
  }
  const row={discard_history:{observed:observedDiscards,complete:false},turn_id:observedTurn,actor:liveActor,state:snapshotState(),scores:rawScores(),source:original?'screenshot':'manual',
-   recognized:original,uncertain:[...doubts],mode:depth?'search':'simulation',depth:depth||null,
+   recognizer:original?.recognizer??null,recognized:original,uncertain:[...doubts],mode:depth?'search':'simulation',depth:depth||null,
    rules_version:portauRules.client.id,policy_version:depth?'visible-search-v1':selectedPolicy,model_version:depth?'visible-search-v1':globalThis.portauWeights?.model_id||'margin32-b230e01',can_trade:actions.some(a=>a.kind==='trade'),
    trade_enabled:$('trade').checked,trade_slots:[...tradeSlots],fresh_slots:[...freshSlots],
    recommendation:actions[0]||null,candidates:actions,actual_action:null};

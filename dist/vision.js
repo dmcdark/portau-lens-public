@@ -49,14 +49,35 @@ const letters=[
  const a=Float32Array.from({length:13*17},(_,k)=>+stroke((k%13-1)/10,((k/13|0)-1)/14));
  const n=Math.hypot(...a);return a.map(x=>x/n);
 });
-function engine({width:W,height:H,data}){
+// Use a bright percentile of the lower hand as a local paper reference.
+// The upper quartile avoids lettering, shadows and isolated highlights.
+function handBrightness(width,height,data){
+ const bins=new Uint32Array(256);
+ let samples=0;
+ const left=Math.max(0,Math.floor(width/2-height*.28));
+ for(let y=Math.floor(height*.70);y<height*.90;y+=5){
+   for(let x=left;x<width-left;x+=5){
+     const k=4*(y*width+x);
+     bins[(data[k]+2*data[k+1]+data[k+2])>>2]++;
+     samples++;
+   }
+ }
+ let remaining=samples*.25;
+ for(let value=255;value>0;value--){
+   remaining-=bins[value];
+   if(remaining<=0)return value;
+ }
+ return 0;
+}
+function engine({width:W,height:H,data},grayscale=false){
+ const threshold=grayscale?Math.max(45,handBrightness(W,H,data)*.68):0;
  const ink=new Uint8Array(W*H),paper=new Uint8Array(W*H);
  for(let i=0,j=0;j<W*H;i+=4,j++){
    const r=data[i],g=data[i+1],b=data[i+2],m=Math.min(r,g,b),v=Math.max(r,g,b);
    ink[j]=255-m;
    // Game lighting can tint the card stock rose while the score HUD stays white.
    const rose=r===v&&g>=r*.65&&b>=g&&b-g<=24&&r-g<=65;
-   paper[j]=m>69&&((m>=v*.69&&g>v*.76)||rose)?1:0;
+   paper[j]=grayscale?((r+2*g+b)>4*threshold):m>69&&((m>=v*.69&&g>v*.76)||rose);
  }
  function pix(x,y){const k=Math.floor(y)*W+Math.floor(x);return x<0||y<0||x>=W||y>=H?0:ink[k]}
  const white=(x,y)=>x>=0&&x<W&&y>=0&&y<H?paper[(y|0)*W+(x|0)]:0;
@@ -284,7 +305,7 @@ function engine({width:W,height:H,data}){
  // has a paper rim just inside its perimeter and a darker exterior.
  function courtSlot(box,rank,base){
    let best=null;
-   for(const dx of (rank>=11?[-.48,-.36,-.24,-.16,-.08,0,.08,.16,.24,.36,.48]:[-.24,-.16,-.08,0,.08,.16,.24]))for(const dy of [-.10,0,.10]){
+   for(const dx of (rank>=11||rank<=3?[-.48,-.36,-.24,-.16,-.08,0,.08,.16,.24,.36,.48]:[-.24,-.16,-.08,0,.08,.16,.24]))for(const dy of [-.10,0,.10]){
      const b=box.slice();b[0]+=dx*b[2];b[1]+=dy*b[3];
      let rim=0,outside=0;
      for(const u of [-.36,-.24,-.12,0,.12,.24,.36])for(const side of [-1,1]){
@@ -386,13 +407,20 @@ function scan(img,personal=[]) {
  if(!models)models=globalThis.portauModel.map(([rank,face,encoded])=>{
   const buf=atob(encoded);return {rank,face:!!face,v:unit(Float32Array.from(buf,c=>c.charCodeAt(0)-128))};
  });
- const {pix,inside,align,read,locateHandCard,courtSlot}=engine(img);
+ let detector=engine(img);
+ let a=detector.align();
+ if(a.quality<.50){
+   const gray=engine(img,true);
+   const candidate=gray.align();
+   if(candidate.quality>a.quality){detector=gray;a=candidate}
+ }
+ const {pix,inside,read,locateHandCard,courtSlot}=detector;
  const refs=[...(globalThis.portauCourtRefs||[]),...personal];
  // Reviewed court artwork also helps register a displaced card before
  // its rank is known. Personal corrections still apply after registration.
  if(!handModels)handModels=models.concat((globalThis.portauCourtRefs||[]).map(
    ref=>({rank:ref.rank,face:true,v:vector(ref.code)})));
- const a=align(),quality=a.quality;
+ const quality=a.quality;
  if(quality<.36)throw new Error('未找到完整牌桌，请使用未裁剪、无遮挡的对局截图。');
  let seen=0;
  const hand=seat=>a[seat].map((box,i)=>{
@@ -450,6 +478,11 @@ function scan(img,personal=[]) {
    if(i<10&&light>.24&&light<.59){
      const card=courtSlot(b,i+1,models);
      if(card?.joker&&card.match.value>.70&&card.match.gap>.08)return card;
+     if(card&&i<3&&card.light>.80){
+       const digit=read(card.box,models);
+       if(digit.rank===i+1&&digit.value>.75&&digit.gap>.10)
+         return {...card,joker:false,match:digit,unsure:false};
+     }
    }
    const taken=light>.49;
    const g=taken?read(b,models,true):null;

@@ -1,6 +1,6 @@
 /* Capture only after explicit selection. Compare recognized observations so
    animation outside the table cannot create a second log entry. */
-function installCapture({blocked,recognize,accept,stale,stopped,matchId}){
+function installCapture({useCNN,blocked,recognize,accept,stale,stopped,matchId}){
  const el=id=>document.getElementById(id);
  const start=el('captureStart'),status=el('captureStatus'),dialog=el('sourcePicker');
  const desktop=window.portauDesktop;
@@ -16,7 +16,7 @@ function installCapture({blocked,recognize,accept,stale,stopped,matchId}){
   if(waiting!==isWaiting){stale(isWaiting);waiting=isWaiting}
   if(status.textContent!==message)status.textContent=message;
  }
- const actorText={me:'我方头像发光',opp:'庄家头像发光，等待庄家行动',unknown:'请核对行动方'};
+ const actorText={me:'我方回合',opp:'等待庄家行动',unknown:'请核对行动方'};
  function copyNative(){
   if(native.width!==video.videoWidth||native.height!==video.videoHeight){
    native.width=video.videoWidth;native.height=video.videoHeight;
@@ -63,10 +63,14 @@ function installCapture({blocked,recognize,accept,stale,stopped,matchId}){
     const scale=Math.min(1,3840/video.videoWidth,2160/video.videoHeight);
     const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-    const pw=Math.min(video.videoWidth,Math.ceil(video.videoHeight*.27)),ph=video.videoHeight;
+    const pw=Math.min(video.videoWidth,Math.ceil(video.videoHeight*.29)),ph=video.videoHeight;
     if(portrait.width!==pw||portrait.height!==ph){portrait.width=pw;portrait.height=ph}
     portraitCtx.drawImage(video,0,0,pw,ph,0,0,pw,ph);
-    const actor=readPortauActor(portraitCtx.getImageData(0,0,pw,ph));
+    const scanDue=performance.now()>=nextScan;
+    if(scanDue)copyNative();
+    const fallback=readPortauActor(portraitCtx.getImageData(0,0,pw,ph));
+    const actor=useCNN()?await captionActor(portrait,fallback):fallback;
+    if(id!==generation)return;
 
     if(actor!==seenActor){
      const now=performance.now();
@@ -83,15 +87,16 @@ function installCapture({blocked,recognize,accept,stale,stopped,matchId}){
      return;
     }
     if(pendingActor!==null){pendingActor=null;nextScan=0}
-    if(performance.now()<nextScan)return;
-    copyNative();
+    if(!scanDue)return;
     ctx.drawImage(native,0,0,w,h);
     const pixels=ctx.getImageData(0,0,w,h);
     let obs;
-    try{obs=recognize(pixels)}catch(err){
+    try{obs=await recognize(pixels,actor)}catch(err){
+     if(id!==generation)return;
      cleanSince=null;previous='';show(true,'等待牌桌：'+err.message);
      nextScan=performance.now()+650;return;
     }
+    if(id!==generation)return;
     if(obs.placementGlow){
      cleanSince=null;previous='';nextScan=performance.now()+180;
      show(true,actorText[actor]+' · 等待放牌特效结束');return;
@@ -111,7 +116,7 @@ function installCapture({blocked,recognize,accept,stale,stopped,matchId}){
      show(false,'实时识别中 · '+(sourceName?sourceName+' · ':'')+w+'×'+h+' · '+actorText[obs.actor]);
     }
    }
-  }catch(err){stop('抓取停止：'+err.message);return}
+  }catch(err){if(id===generation)stop('抓取停止：'+err.message);return}
   finally{if(id===generation)timer=setTimeout(()=>tick(id),100)}
  }
  async function begin(){
@@ -142,5 +147,14 @@ function installCapture({blocked,recognize,accept,stale,stopped,matchId}){
  const pin=el('pin');pin.hidden=!desktop;
  pin.onclick=async()=>pin.setAttribute('aria-pressed',String(await desktop.pin(pin.getAttribute('aria-pressed')!=='true')));
  window.addEventListener('pagehide',()=>stop());
- return ()=>{if(stream)stop()};
+ function rescan(){
+  if(!stream)return false;
+  if(start.disabled)return true;
+  clearTimeout(timer);
+  previous='';seenActor=null;pendingActor=null;lastFrame=-1;nextScan=0;cleanSince=null;
+  show(true,'已切换识别模式，正在重新识别');
+  tick(++generation);
+  return true;
+ }
+ return {stopCapture:()=>{if(stream)stop()},rescan};
 }
