@@ -324,3 +324,20 @@ select{font:inherit;color:var(--text);background:var(--wash);border:1px solid va
 #captureStatus:empty{display:none}
 #analysisNotes{margin-top:16px;font-size:.85rem;color:var(--sub)}
 #analysisNotes summary{cursor:pointer}
+#policyControl{flex-wrap:wrap}
+#policySelect{max-width:100%}
+#sequencePanel{margin:12px 0;padding:11px 12px;background:#101d16;border:1px solid var(--line);border-radius:7px;line-height:1.5;color:var(--sub);font-size:.83rem}
+#sequenceStatus{display:flex;justify-content:space-between;align-items:baseline;gap:3px 8px;flex-wrap:wrap}
+#sequenceStatus b{font-weight:600;color:var(--aqua)}
+#sequenceCards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;list-style:none;margin:9px 0;padding:0}
+#sequenceCards li{color:#eee4c9;background:#26362b;border:1px solid #405546;border-radius:4px;font-weight:600;line-height:2.2;text-align:center;font-size:.95rem}
+#sequenceCards li:first-child{color:#153523;background:var(--aqua);border-color:var(--aqua)}
+#sequenceCards li.uncertain{color:var(--gold);background:#352f21;border-color:#977647;font-size:.85rem;line-height:2.45}
+#sequenceDetails summary{cursor:pointer;width:fit-content}
+#sequenceDetails summary:hover{color:var(--text)}
+#sequenceList p{margin:8px 0}
+#sequenceList b{color:var(--gold)}
+.stockLine{display:grid;gap:3px;grid-template-columns:repeat(8,minmax(0,1fr));text-align:center;margin:6px 0 10px;color:var(--text)}
+.stockLine span{background:#233329;line-height:1.9;border-radius:3px}
+#floatSequence{color:var(--aqua);margin:0 0 6px;font-size:.92rem;font-weight:600}
+#floatStatus{font-size:.84rem;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}

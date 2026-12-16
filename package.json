@@ -1,6 +1,6 @@
 {
   "name": "portau-lens-public",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "description": "Warframe 波陶牌截图分析、对局日志与实验性决策模型",
   "engines": {
@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node scripts/serve.cjs",
     "dev": "node scripts/serve.cjs",
-    "test": "node tests/hand-tracking.cjs && node tests/logs.cjs && node tests/dealer.cjs && node tests/cnn.cjs",
+    "test": "node tests/hand-tracking.cjs && node tests/logs.cjs && node tests/dealer.cjs && node tests/cnn.cjs && node tests/sequence.cjs",
+    "test:ui": "electron scripts/test-ui.cjs",
     "desktop": "electron .",
     "build:win": "node desktop/build.cjs"
   },

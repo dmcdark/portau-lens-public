@@ -1,5 +1,5 @@
 /* Portau decision model. A value network estimates the remaining score swing
-   immediately after a play, before the refill. Rollouts never see future draws. */
+   immediately after a play, before the refill. The dealer policy sees only visible cards. */
 (()=>{
 'use strict';
 const rules=globalThis.portauRules||(typeof require==='function'&&require('./rules.js'));
@@ -188,7 +188,7 @@ function exchangeState(prev,state,scores,split){
  return fallback;
 }
 globalThis.portauTrades={tradeCandidates,freshSlots,confirmedSlots,exchangeState,handSplit};
-function run(s,deck,first,playerMode,rand,dealerPolicy){
+function run(s,deck,first,playerMode,rand,dealerPolicy,allowPlayerTrades=true){
  const g=rules.start(s,deck,rand);
  for(let step=0;g.board.length<13;step++){
   if(step>=200||(!g.deck.length&&!g.rules.recycle&&g.hands.every(h=>!moves(mask(g.board),mask(g.jokers),h).length)))return null;
@@ -201,7 +201,7 @@ function run(s,deck,first,playerMode,rand,dealerPolicy){
    // In the last gap, redraw yields a known finish. Try an eligible
    // original card while paying can still produce a win or a tie.
    const gap=FULL^b,one=count[gap]===1;
-   if(one&&!placeable(b,h)&&placeable(b,v)&&g.eligible.length&&g.scores[t]>0&&
+   if(one&&allowPlayerTrades&&!placeable(b,h)&&placeable(b,v)&&g.eligible.length&&g.scores[t]>0&&
       g.scores[t]<=g.scores[1-t]+pts(b,gap)&&g.scores[t]-1+pts(b,gap)>=g.scores[1-t]&&
       (deck.length||g.rules.recycle)){
     const slot=g.eligible.find(i=>!g.jokers.includes(h[i]))??g.eligible[0];
@@ -255,5 +255,7 @@ function forecastPortau(s,opts={}){
  return roots.sort((a,b)=>b.win-a.win||b.draw-a.draw||b.delta-a.delta||b.points-a.points);
 }
 globalThis.forecastPortau=forecastPortau;
-if(typeof module!=='undefined')module.exports={forecastPortau};
+const api={rng,run,forecastPortau};
+globalThis.portauForecast=api;
+if(typeof module!=='undefined')module.exports=api;
 })();

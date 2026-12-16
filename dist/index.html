@@ -7,7 +7,7 @@
 <title>Portau Lens · 波陶牌助手</title>
 <meta name="description" content="粘贴波陶牌对局截图，在本地识别双方手牌与桌面，推演下一步。">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=0.8.0">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -31,7 +31,7 @@
  <div class="brand"><img src="mark.svg" width="38" height="38" alt=""><span>Portau <em>Lens</em></span><div class="divider"></div><span class="zh">波陶牌助手</span></div>
  <div class="links"><button class="quiet" id="openHelp"><svg><use href="#help"/></svg>使用说明</button></div>
 </div></header>
-<section id="floatPanel" hidden><div class="row spread"><b>Portau Lens</b><button class="chip" id="expandPanel">返回牌桌</button></div><h2 id="floatMove"></h2><p id="floatStatus"></p><label class="float-opacity">不透明度 <input id="floatOpacity" type="range" min="35" max="100" value="78" aria-label="浮窗不透明度"><output id="floatPercent" for="floatOpacity">78%</output></label></section>
+<section id="floatPanel" hidden><div class="row spread"><b>Portau Lens</b><button class="chip" id="expandPanel">返回牌桌</button></div><h2 id="floatMove"></h2><p id="floatSequence" hidden></p><p id="floatStatus"></p><label class="float-opacity">不透明度 <input id="floatOpacity" type="range" min="35" max="100" value="78" aria-label="浮窗不透明度"><output id="floatPercent" for="floatOpacity">78%</output></label></section>
 <main class="wrap">
  <div class="titlebar">
   <div class="row"><h1>牌局分析</h1><span id="mode" class="tag">等待牌桌</span></div>
@@ -88,6 +88,15 @@
     <div class="segments" id="depth" aria-label="推演模式" role="group"><button data-value="0" aria-pressed="true">实战</button><button data-value="3" aria-pressed="false">3 步</button><button data-value="5" aria-pressed="false">5 步</button><button data-value="7" aria-pressed="false">7 步</button></div>
    </div>
    <div id="result" aria-live="polite"></div>
+   <label id="policyControl">实战策略 <select id="policySelect">
+     <option value="sequence-dealer-v1">牌序优先（自动）</option>
+     <option value="observed-dealer-mix-v1">实战庄家（随机补牌）</option>
+    </select></label>
+   <section id="sequencePanel" hidden aria-label="双方共用的推算牌序">
+    <div id="sequenceStatus" role="status"></div>
+    <ol id="sequenceCards" aria-label="双方共用，下一张在最左侧"></ol>
+    <details id="sequenceDetails"><summary>查看剩余牌序</summary><div id="sequenceList"></div></details>
+   </section>
    <div class="scoreline">
     <label>我方 <input type="number" id="mine" min="0" max="99" step="1" inputmode="numeric" placeholder="分数"></label>
     <span id="gap"></span>
@@ -109,7 +118,7 @@
    <details id="analysisNotes" hidden><summary>推演说明</summary><p class="method" id="method"></p></details>
   </aside>
  </div>
- <footer><span>Warframe · Portau 非官方工具</span><a target="_blank" rel="noopener noreferrer" href="https://www.warframe.com/zh-hans/portau-rules">官方规则</a></footer>
+ <footer><span>Portau Lens 0.8.0 · Warframe 非官方工具</span><a target="_blank" rel="noopener noreferrer" href="https://www.warframe.com/zh-hans/portau-rules">官方规则</a></footer>
 </main>
 <dialog id="journalBox" aria-labelledby="journalTitle">
  <div class="row spread"><h2 id="journalTitle"><svg><use href="#journal"/></svg>对局日志</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div>
@@ -135,7 +144,10 @@
  <p>点「新开一局」会先保存本局、下载 JSON 日志，再清空牌桌。清空面板只清除当前显示。示例和识别失败的图片不会写入日志。日志仅保存在此浏览器，不含截图。清理浏览器数据前请先下载备份。</p>
  <p>在「对局日志」可补填结算比分和实际选择。点击出牌对比只查看推演，不会记为实际出牌。补填后请重新下载该局日志。</p>
  <h3>实战模式</h3>
- <p>专用神经网络根据 32 项牌局特征预测出牌后的分差变化。训练来自 12 万局模拟对战，未使用你的截图作为训练数据。每种首手按相同的 128 组随机牌序模拟到终局，依次按胜率、平局率和平均分差排序。新版庄家优先拿最高分，同分按手牌从左到右选择，单换按三种情景混合模拟。模拟结果不代表真实胜率。</p>
+ <p>默认「牌序优先」从开局的起始牌及双方各四张手牌推算补牌。请保留手牌从左到右的位置，最好从 0 比 0 开始连续识别。若只错过双方各一次普通出牌，助手也会尝试还原开局。</p>
+ <p>双方共用同一副牌，最左边是下一张。✦ 表示小丑，带问号的点数只代表权重最高的候选。点「查看剩余牌序」可比较各候选。权重按等可能种子计算，唯一匹配也可能受游戏更新或识别错误影响。每次换牌或出牌后，请以新画面为准。</p>
+ <p>匹配成功时，助手会按候选权重比较可用的单换组合和出牌。缺少开局或后续画面不符时，自动改用「实战庄家」的 128 组随机补牌。两种策略都假设庄家优先拿最高分，同分按手牌顺序选择，并混合三种换牌习惯。</p>
+ <p>专用神经网络根据 32 项牌局特征预测出牌后的分差变化，训练来自 12 万局模拟对战。排序依次考虑胜率、平局率和平均分差。模拟结果不代表真实胜率。</p>
  <p>牌库假设为四组 A 至 K 和 4 张小丑，扣除桌面和双方明牌，未知弃牌计入未见牌。出牌后补 1 张，偷小丑按 0 分并结束回合。无牌可出时可整手重抽并跳过。</p>
  <h3>本回合能换哪些牌</h3>
  <p>默认优先直接出牌。需要比较换牌时，在「考虑花 1 分换牌」下勾选游戏中确认可以换的手牌，手牌顺序从左到右。只会比较你勾选的牌。刚抽到的牌本回合不能再换，仍可正常打出。</p>
@@ -145,6 +157,6 @@
 </dialog>
 <dialog id="sourcePicker"><h2>选择游戏窗口或显示器</h2><p>助手可以放在副屏。请选择 Warframe 窗口，或游戏所在的显示器。</p><select id="sourceList" aria-label="画面来源"></select><div class="row"><button class="primary" id="sourceConfirm">开始识别</button><button class="close">取消</button></div></dialog>
 <dialog id="viewer"><div class="row spread"><h2>截图核对</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><canvas id="big"></canvas></dialog>
-<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=5"></script><script src="rules.js"></script><script src="observed-dealer.js"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=5"></script><script src="log.js?v=6"></script><script src="capture.js?v=8"></script><script src="cnn.js?v=8"></script><script src="app.js?v=9"></script>
+<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=5"></script><script src="rules.js"></script><script src="observed-dealer.js?v=0.8.0"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=0.8.0"></script><script src="sequence.js?v=0.8.0"></script><script src="sequence-policy.js?v=0.8.0"></script><script src="log.js?v=6"></script><script src="capture.js?v=8"></script><script src="cnn.js?v=8"></script><script src="app.js?v=0.8.0"></script>
 </body>
 </html>
