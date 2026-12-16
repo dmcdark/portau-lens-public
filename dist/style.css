@@ -337,6 +337,11 @@ select{font:inherit;color:var(--text);background:var(--wash);border:1px solid va
 #sequenceDetails summary:hover{color:var(--text)}
 #sequenceList p{margin:8px 0}
 #sequenceList b{color:var(--gold)}
+#discardPanel{margin:10px 0;font-size:.83rem;line-height:1.55;color:var(--sub)}
+#discardStatus{cursor:pointer;width:fit-content;max-width:100%}
+#discardStatus:hover,#discardPanel[open] summary{color:var(--text)}
+#discardList{border-left:2px solid var(--line);margin:6px 0 2px 4px;padding-left:10px;overflow-wrap:anywhere}
+.discardRanks{color:var(--gold);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .stockLine{display:grid;gap:3px;grid-template-columns:repeat(8,minmax(0,1fr));text-align:center;margin:6px 0 10px;color:var(--text)}
 .stockLine span{background:#233329;line-height:1.9;border-radius:3px}
 #floatSequence{color:var(--aqua);margin:0 0 6px;font-size:.92rem;font-weight:600}

@@ -18,6 +18,17 @@ function mix(a,rng){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  return a;
 }
+// Four copies of each rank, including zero (joker). A joker on a slot
+// uses one joker, never a natural card of the represented rank. Subtract
+// a known stock to get the discards, or known discards to get the stock.
+function unseen(s,excluded=[]){
+ const counts=new Int8Array(14).fill(4);
+ for(const r of [...s.board.map(x=>s.jokers.includes(x)?0:x),...s.me,...s.opp,...excluded])
+  if(!Number.isInteger(r)||r<0||r>13||--counts[r]<0)return null;
+ const cards=[];
+ for(let r=0;r<14;r++)for(let n=0;n<counts[r];n++)cards.push(r);
+ return cards;
+}
 function start(s,deck,random){
  const rules=profile(s.rules);
  const hands=[s.me.slice(),s.opp.slice()];
@@ -93,7 +104,7 @@ function apply(g,a){
  }
  g.seat=1-t;g.turn++;g.trades=0;g.eligible=g.hands[1-t].map((_,i)=>i);
 }
-const api={client,web,profile,points,mix,start,deal,observe,legal,apply};
+const api={client,web,profile,points,mix,unseen,start,deal,observe,legal,apply};
 globalThis.portauRules=api;
 if(typeof module!=='undefined')module.exports=api;
 })();

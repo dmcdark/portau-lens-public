@@ -18,14 +18,6 @@ function add(out,x,p){
  for(const k of ['win','draw','loss','delta'])out[k]+=x[k]*p;
  out.samples+=x.samples;
 }
-function discardFor(s,draws){
- const counts=new Int8Array(14).fill(4);
- for(const r of [...s.board.map(x=>s.jokers.includes(x)?0:x),...s.me,...s.opp,...draws])
-  if(!Number.isInteger(r)||r<0||r>13||--counts[r]<0)return null;
- const discard=[];
- counts.forEach((n,r)=>{for(let i=0;i<n;i++)discard.push(r)});
- return discard;
-}
 // Near the end, enumerate responses under each dealer profile instead of
 // sampling coins. A profile remains hidden. Its probability is updated only
 // when a visible move would distinguish it. A divergent draw, reshuffle or
@@ -102,7 +94,7 @@ function forecast(s,info,{rounds=6,endgameLimit=2400}={}){
  if(!Number.isInteger(rounds)||rounds<1||!Number.isInteger(endgameLimit)||endgameLimit<0)throw Error('Invalid rollout or endgame budget');
  if(info?.status!=='matched'||!info.playerTurn||!info.candidates?.length||s.board.length>=13||
     R.profile(s.rules)!==R.client)return null;
- const rows=info.candidates.map(({draws,weight},i)=>({draws,weight,i,discard:discardFor(s,draws)}));
+ const rows=info.candidates.map(({draws,weight},i)=>({draws,weight,i,discard:R.unseen(s,draws)}));
  if(rows.some(r=>!r.discard||r.draws.length!==47-info.offset||!r.draws.length||!(r.weight>0)))return null;
  const options={...s,tradeSlots:(s.tradeSlots||[]).filter(i=>i<info.eligible&&!s.freshSlots?.includes(i)),freshSlots:[]};
  if(s.board.length>=10&&endgameLimit){

@@ -187,7 +187,6 @@ function advance(from,to,rows){
 function distribution(rows,origin){
  const options=new Map(),offset=rows[0].offset;
  if(rows.some(row=>row.offset!==offset))return {status:'gap'};
- if(offset>=47)return {status:'exhausted'};
  for(const row of rows){
   const draws=row.draws.slice(offset),k=draws.join(',');
   if(!options.has(k))options.set(k,{draws,weight:0});
@@ -200,7 +199,7 @@ function distribution(rows,origin){
   return {rank,probability:agreed/total};
  });
  const turns=rows.flatMap(row=>row.turns);
- return {status:'matched',candidates,offset,total,preview,origin,
+ return {status:offset>=47?'exhausted':'matched',candidates,offset,total,preview,origin,
   playerTurn:turns.some(t=>t<5),eligible:4-Math.max(0,...turns.filter(t=>t<5))};
 }
 function createTracker(){
@@ -236,7 +235,7 @@ function infer(entries){
  for(const row of entries)result=tracker.observe(row);
  return result;
 }
-const api={prepare,lookup,createTracker,infer};
+const api={prepare,lookup,createTracker,infer,frame,sameFrame};
 globalThis.portauSequence=api;
 if(typeof module!=='undefined')module.exports=api;
 })();

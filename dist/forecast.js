@@ -38,12 +38,18 @@ function shuffle(arr,rand){
  return arr;
 }
 function pool(s){
- const stock=Array(14).fill(4);
- for(const r of s.board)stock[s.jokers.includes(r)?0:r]--;
- for(const r of s.me.concat(s.opp))if(r!=null)stock[r]--;
- for(const r of s.knownDiscard||[])stock[r]--;
- const d=[];for(let k=0;k<14;k++)for(let i=0;i<stock[k];i++)d.push(k);
- return d
+ const d=rules.unseen({...s,me:s.me.filter(r=>r!=null),opp:s.opp.filter(r=>r!=null)},s.knownDiscard||[]);
+ if(!d)throw Error('Inconsistent visible cards or discards');
+ return d;
+}
+// Unidentified discards must stay out of the live stock, but never vanish
+// from the simulation. Pair this same partition across all candidate actions.
+function partition(s,unseen,random){
+ const cards=shuffle(unseen.slice(),random),n=s.deckCount??cards.length;
+ if(!Number.isInteger(n)||n<0||n>cards.length)throw Error('Invalid draw pile size');
+ if(n===cards.length)return {state:s,deck:cards};
+ const discard=[...(s.knownDiscard||[]),...cards.splice(n)];
+ return {state:{...s,knownDiscard:discard},deck:cards};
 }
 const peak=(b,a)=>p7[b]&a?7:p4[b]&a?4:p2[b]&a?2:0;
 const features=new Float32Array(32),z1=new Float32Array(32),z2=new Float32Array(16),z3=new Float32Array(1);
@@ -237,10 +243,10 @@ function forecastPortau(s,opts={}){
  }
  const r=rng(seed);
  for(let i=0;i<trials;i++){
-  const shuffled=shuffle(d.slice(),r),deck=shuffled.slice(0,s.deckCount??shuffled.length),x=r()*4294967296|0;
+  const {state,deck}=partition(s,d,r),x=r()*4294967296|0;
   const dealerPolicy=dealerPolicies[i%dealerPolicies.length];
   for(const a of roots){
-   const result=run(s,deck.slice(),a,trained?2:1,rng(x),dealerPolicy);
+   const result=run(state,deck.slice(),a,trained?2:1,rng(x),dealerPolicy);
    if(!result){a.unresolved=(a.unresolved||0)+1;continue}
    const [mine,theirs]=result;
    a.win+=+(mine>theirs);a.draw+=+(mine===theirs);a.loss+=+(mine<theirs);a.delta+=mine-theirs-(s.mine-s.theirs);
@@ -255,7 +261,7 @@ function forecastPortau(s,opts={}){
  return roots.sort((a,b)=>b.win-a.win||b.draw-a.draw||b.delta-a.delta||b.points-a.points);
 }
 globalThis.forecastPortau=forecastPortau;
-const api={rng,run,forecastPortau};
+const api={rng,pool,partition,run,forecastPortau};
 globalThis.portauForecast=api;
 if(typeof module!=='undefined')module.exports=api;
 })();

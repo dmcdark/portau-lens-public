@@ -22,7 +22,7 @@ function renderTrades(ready,mine,known){
  $('tradeSettings').hidden=!$('trade').checked;
  const options=$('tradeSlots');
  options.replaceChildren();
- const locked=i=>freshSlots.includes(i)||sequence?.status==='matched'&&i>=sequence.eligible;
+ const locked=i=>freshSlots.includes(i)||Number.isInteger(sequence?.eligible)&&i>=sequence.eligible;
  tradeSlots=tradeSlots.filter(i=>slots.includes(i)&&!locked(i)&&!doubts.has('me'+i));
  if(!visible)return;
  const allowed=$('trade').checked;
@@ -94,7 +94,7 @@ function invalidCounts(){
 const observedPolicy='observed-dealer-mix-v1',sequencePolicy=portauSequencePolicy.id;
 const policyNames={[sequencePolicy]:'牌序优先',[observedPolicy]:'实战庄家','visible-search-v1':'明牌推演'};
 const policyChoice=id=>id===observedPolicy?id:sequencePolicy;
-let selectedPolicy=sequencePolicy,effectivePolicy=selectedPolicy,sequence=null;
+let selectedPolicy=sequencePolicy,effectivePolicy=selectedPolicy,sequence=null,discardPile=null;
 try{selectedPolicy=policyChoice(localStorage.getItem('portau.policy.v1'))}catch{}
 $('policySelect').value=selectedPolicy;
 $('policySelect').onchange=()=>{
@@ -104,10 +104,26 @@ $('policySelect').onchange=()=>{
 };
 const sequenceMessage={
  missing:'缺少开局',unmatched:'开局未匹配，请核对手牌顺序',conflict:'补牌或比分不符，请核对牌面',
- gap:'跳过的行动过多或抽牌数不明',exhausted:'首副牌已抽完',turn:'行动方与记录不符',unresolved:'推演未完成'
+ gap:'跳过的行动过多或抽牌数不明',exhausted:'牌库已空，下次补牌时洗回弃牌',recycled:'弃牌已洗回，顺序未知',turn:'行动方与记录不符',unresolved:'推演未完成'
 };
 const cardFace=r=>r===0?'✦':show(r);
 const previewFace=({rank,probability})=>cardFace(rank)+(probability<1?'?':'');
+function renderDiscard(){
+ const panel=$('discardPanel'),head=$('discardStatus'),body=$('discardList');
+ head.textContent=body.textContent='';
+ panel.hidden=!discardPile||$('result').hidden;
+ if(!discardPile){panel.open=false;return}
+ const {known,count,deckCount,complete,source}=discardPile;
+ head.textContent='弃牌堆 · '+(count!==null?count+' 张':known.length?'已确认 '+known.length+' 张':'历史不完整')+
+  (deckCount!==null?'　牌库剩 '+deckCount+' 张':'');
+ const groups=new Map();
+ for(const rank of known)groups.set(rank,(groups.get(rank)||0)+1);
+ if(groups.size)node('div',body,[...groups].map(([r,n])=>show(r)+(n>1?' × '+n:'')).join('　'),'discardRanks');
+ if(!complete)node('div',body,count===null?'此前弃牌可能有遗漏，仅排除已确认的牌。':
+  (source==='sequence'?'候选牌序有分歧，':'换牌先后不明，')+'有 '+(count-known.length)+' 张弃牌点数未定。');
+ else node('div',body,(source==='sequence'?'按候选牌序推算。':'按连续牌面推算。')+
+  (count?'牌库抽空后，下次补牌时才洗回弃牌。':'当前没有弃牌。'));
+}
 function renderSequence(){
  const panel=$('sequencePanel'),cards=$('sequenceCards'),status=$('sequenceStatus'),details=$('sequenceDetails');
  cards.replaceChildren();status.replaceChildren();$('sequenceList').replaceChildren();
@@ -138,15 +154,19 @@ function renderSequence(){
  });
 }
 function trackPosition(){
- if(depth||pending||demoMode||manualWaiting||selectedPolicy!==sequencePolicy||doubts.size||!scores().known||
+ discardPile=null;
+ if(depth||pending||demoMode||manualWaiting||doubts.size||!scores().known||
     !state.board.length||state.board.length===13||invalidCounts()||![...state.me,...state.opp].every(Number.isInteger))return null;
  const prior=book.current()?.entries||[];
  if(!appendEntry)prior.pop();
  // Corrections replace the last observation. Replay visible states, ignoring
  // all recorded recommendations and inference metadata, even after reload.
- const result=portauSequence.infer([...prior,{state:snapshotState(),scores:rawScores()}]);
+ const ordered=selectedPolicy===sequencePolicy;
+ const {pile,...result}=portauDiscard.infer([...prior,{state:snapshotState(),scores:rawScores()}],{ordered});
+ discardPile=pile;
+ if(!ordered)return null;
  if(result.status==='incomplete'||result.status==='finished')return null;
- if(result.status==='matched'&&liveActor==='me'&&!result.playerTurn)return {status:'turn'};
+ if(liveActor==='me'&&result.playerTurn===false)return {status:'turn'};
  return result;
 }
 function refresh(persist=true){
@@ -159,7 +179,7 @@ function refresh(persist=true){
  const ready=liveActor==='me'&&!pending&&!manualWaiting&&state.board.length>0&&state.board.length<13&&known&&!doubts.size&&state.me.length===4&&state.opp.length===4&&state.me.every(Number.isInteger)&&state.opp.every(Number.isInteger)&&!invalidCounts();
  sequence=trackPosition();
  renderTrades(ready,mine,known);
- const input={...state,mine,theirs,canTrade:$('trade').checked,tradeSlots,freshSlots};
+ const input=portauDiscard.attach({...state,mine,theirs,canTrade:$('trade').checked,tradeSlots,freshSlots},discardPile);
  effectivePolicy=depth?'visible-search-v1':selectedPolicy;
  const ranked=ready&&sequence?.status==='matched'?portauSequencePolicy.forecast(input,sequence):null;
  if(!depth&&selectedPolicy===sequencePolicy&&!ranked&&(ready||sequence?.status!=='matched')){
@@ -168,6 +188,7 @@ function refresh(persist=true){
  }
  candidates=!ready?[]:depth?solvePortau({...state,depth}):ranked||forecastPortau(input,{samples:128});
  renderSequence();
+ renderDiscard();
  draw();
  updateLogBar();
  if(persist)saveObservation();
@@ -443,7 +464,7 @@ const capture=window.portauDesktop && installCapture({
 
  blocked:()=>pending||!!document.querySelector('dialog[open]')||['mine','theirs'].includes(document.activeElement?.id),
  recognize,
- stale:waiting=>{$('result').hidden=waiting;$('choices').hidden=waiting||!candidates.length;$('sequencePanel').hidden=waiting||!sequence},
+ stale:waiting=>{$('result').hidden=waiting;$('choices').hidden=waiting||!candidates.length;$('sequencePanel').hidden=waiting||!sequence;$('discardPanel').hidden=waiting||!discardPile},
  accept:(canvas,obs,native)=>{
   if(!flushEntry())return false;
   if(isNextPortauRound(book.current()?.entries.at(-1),obs)){
@@ -568,12 +589,9 @@ function saveObservation(){
    JSON.stringify(prior.state.jokers)===JSON.stringify(snapshotState().jokers)&&JSON.stringify(prior.state.opp)===JSON.stringify(state.opp);
   observedTurn=(sameTurn&&prior.turn_id)||(!appendEntry&&previous?.at(-1)?.turn_id)||crypto.randomUUID();
  }
- const observedDiscards=[];
- for(const step of (previous||[]).slice(0,appendEntry?undefined:-1)){
-  if(step.actual_action?.kind==='trade')observedDiscards.push(step.actual_action.rank);
-  if(step.actual_action?.kind==='pass')observedDiscards.push(...step.state.me.filter(Number.isInteger));
- }
- const row={discard_history:{observed:observedDiscards,complete:false},turn_id:observedTurn,actor:liveActor,state:snapshotState(),scores:rawScores(),source:original?'screenshot':'manual',
+ const discard_history=discardPile?{observed:[...discardPile.known],complete:discardPile.complete,count:discardPile.count,
+  deck_count:discardPile.deckCount,source:discardPile.source,recycled:discardPile.recycled}:{observed:[],complete:false};
+ const row={discard_history,turn_id:observedTurn,actor:liveActor,state:snapshotState(),scores:rawScores(),source:original?'screenshot':'manual',
    recognizer:original?.recognizer??null,recognized:original,uncertain:[...doubts],mode:depth?'search':'simulation',depth:depth||null,
    rules_version:portauRules.client.id,policy_version:effectivePolicy,selected_policy:selectedPolicy,
    sequence:sequence?{status:sequence.status,drawn:sequence.offset,count:sequence.candidates?.length,origin:sequence.origin,
@@ -722,6 +740,9 @@ function gameDetails(parent,m,open){
    node('small',block,'策略　'+(policyNames[portauEntryPolicy(r)]||portauEntryPolicy(r)||'未记录'));
    if(r.sequence?.status==='matched')node('div',block,'推算牌序　已抽 '+r.sequence.drawn+' 张 · '+r.sequence.count+' 种候选');
    else if(sequenceMessage[r.sequence?.status])node('div',block,'牌序　'+sequenceMessage[r.sequence.status]);
+   const pile=r.discard_history;
+   if(pile?.source)node('div',block,'弃牌堆　'+(pile.count!==null?pile.count+' 张':'已确认 '+pile.observed.length+' 张')+
+    (pile.deck_count!==null?' · 牌库剩 '+pile.deck_count+' 张':' · 历史不完整'));
    const title=node('div',block,null,'row spread');
    node('strong',title,'第 '+(i+1)+' 手　'+pair(r.scores));
    node('span',title,r.recommendation?'建议'+moveTitle(r.recommendation):'无建议');
