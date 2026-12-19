@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" preserveAspectRatio="none" fill="none">
+ <defs>
+  <pattern id="sky" width="183" height="117" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+   <path stroke="#adcaff" stroke-width=".95" stroke-linecap="round" d="M10 5h.5m4 8h.1m77-4h1m35 26h.1M24 51h.2m21 28h.5m-7 20h.1M106 92h.2m29-33h.5m8 22h.1m16 6h1M68 48h.2M118 70h.1M92 58h.1M76 112h1M161 14h.3"/>
+   <path fill="#f5dfbd" d="m63 27 .8 3 2 .7-2 .6-.8 3-.8-3-2-.6 2-.7ZM147 103h1v1h-1Z"/>
+  </pattern>
+  <linearGradient id="shade"><stop stop-color="#101a33" stop-opacity=".94"/><stop offset=".5" stop-color="#101a33" stop-opacity=".28"/><stop offset="1" stop-color="#101a33" stop-opacity="0"/></linearGradient>
+  <linearGradient id="ridge" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="#4c619b"/><stop offset="1" stop-color="#1f294a"/></linearGradient>
+ </defs>
+ <rect width="820" height="270" fill="url(#sky)"/>
+ <path d="M0 225 61 201 103 214 142 211 198 239 227 235 282 220 321 199 333 202 369 183 379 184 398 174 426 193 444 190 467 203 489 200 526 215 626 183 718 160 760 182 820 130V270H0Z" fill="url(#ridge)"/>
+ <path d="M0 217 39 199 67 210 90 204 128 221 152 218 207 235 250 217 281 204 290 209 341 229 370 223 411 194 427 200 445 189 456 183 471 192 490 196 521 218 656 223 717 186 725 189 757 162 776 173 791 161 820 147V270H0Z" fill="#293967"/>
+ <path d="M0 199 54 218 82 215 144 233 211 242 243 235 306 241 370 216 389 218 410 208 421 211 461 224 507 232 556 211 664 224 702 202 723 200 769 180 797 168 820 175V270H0Z" fill="#19274d"/>
+ <path d="M0 226 66 241 153 255 247 247 277 249 371 235 425 238 467 231 525 244 586 239 628 249 675 229 711 221 746 208 768 205 820 181V270H0Z" fill="#101a34"/>
+ <path d="M0 232 Q236 287 414 165T820 82M37 245Q216 281 446 160T827 70" stroke="#e8bd87" opacity=".3" stroke-width=".75"/>
+ <rect width="820" height="270" fill="url(#shade)"/>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="jack-gold" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#c9883b"/>
+      <stop offset="24%" stop-color="#ffeca8"/>
+      <stop offset="52%" stop-color="#cf8f3e"/>
+      <stop offset="78%" stop-color="#fff4bf"/>
+      <stop offset="100%" stop-color="#a86428"/>
+    </linearGradient>
+    <linearGradient id="jack-gold-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff5c6"/>
+      <stop offset="50%" stop-color="#e5a74c"/>
+      <stop offset="100%" stop-color="#ffe79e"/>
+    </linearGradient>
+    <linearGradient id="jack-enamel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4060a3"/>
+      <stop offset="50%" stop-color="#172850"/>
+      <stop offset="100%" stop-color="#0b1228"/>
+    </linearGradient>
+    <linearGradient id="jack-enamel-deep" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#2a427a"/>
+      <stop offset="55%" stop-color="#111d3b"/>
+      <stop offset="100%" stop-color="#080f22"/>
+    </linearGradient>
+    <linearGradient id="jack-blade-lit" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#fff8d8"/>
+      <stop offset="42%" stop-color="#e7b964"/>
+      <stop offset="100%" stop-color="#b4752c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Flanking celestial stars -->
+  <g stroke="url(#jack-gold-rim)" stroke-width="0.9" stroke-linejoin="round">
+    <path d="M10.5 9.8 L11.7 12.8 L14.7 14 L11.7 15.2 L10.5 18.2 L9.3 15.2 L6.3 14 L9.3 12.8 Z" fill="url(#jack-enamel-deep)"/>
+    <path d="M37.5 9.8 L38.7 12.8 L41.7 14 L38.7 15.2 L37.5 18.2 L36.3 15.2 L33.3 14 L36.3 12.8 Z" fill="url(#jack-enamel-deep)"/>
+  </g>
+  <g fill="#fff6cf">
+    <circle cx="10.5" cy="14" r="1.05"/>
+    <circle cx="37.5" cy="14" r="1.05"/>
+  </g>
+  <g fill="url(#jack-gold-rim)" stroke="#111d3b" stroke-width="0.55">
+    <circle cx="13.2" cy="22.4" r="1.15"/>
+    <circle cx="34.8" cy="22.4" r="1.15"/>
+  </g>
+
+  <!-- Sword blade -->
+  <path d="M24 2.2 L28.9 10.6 L28.1 30.8 H19.9 L19.1 10.6 Z" fill="url(#jack-enamel)" stroke="url(#jack-gold-rim)" stroke-width="1.35" stroke-linejoin="round"/>
+  <!-- Lit right blade bevel -->
+  <path d="M24 2.9 L28.4 10.7 L27.6 30.2 H24 Z" fill="url(#jack-blade-lit)"/>
+  <!-- Champagne tip gleam -->
+  <path d="M24 4.2 L26.9 10.8 L25.6 18.5 L24 16.5 Z" fill="#fff9de" opacity="0.78"/>
+  <!-- Deep sapphire fuller channel -->
+  <path d="M24 8.6 L25.5 11.4 L25.2 28.4 L24 29.6 L22.8 28.4 L22.5 11.4 Z" fill="#0d1730" stroke="#ffe9a6" stroke-width="0.75" stroke-linejoin="round"/>
+  <!-- Blade outer gold contour reinforcement -->
+  <path d="M24 2.2 L28.9 10.6 L28.1 30.8 H19.9 L19.1 10.6 Z" stroke="url(#jack-gold-rim)" stroke-width="1.25" stroke-linejoin="round"/>
+
+  <!-- Wrapped hilt grip -->
+  <path d="M21.4 34.8 H26.6 L26.0 41.2 H22.0 Z" fill="url(#jack-enamel-deep)" stroke="url(#jack-gold-rim)" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M21.7 36.8 L26.3 38.0 M21.9 39.0 L26.1 40.2" stroke="#ffeaa8" stroke-width="1.05" stroke-linecap="round"/>
+
+  <!-- Swept-wing knightly crossguard -->
+  <path d="M5.6 28.2 Q11.8 29.4 17.8 29.6 L24 28.0 L30.2 29.6 Q36.2 29.4 42.4 28.2 Q38.4 34.2 30.2 34.5 L24 36.0 L17.8 34.5 Q9.6 34.2 5.6 28.2 Z" fill="url(#jack-enamel-deep)" stroke="url(#jack-gold-rim)" stroke-width="1.45" stroke-linejoin="round"/>
+  <path d="M9.6 30.6 Q14.4 32.1 18.6 32.0 M38.4 30.6 Q33.6 32.1 29.4 32.0" stroke="url(#jack-gold-rim)" stroke-width="1.1" stroke-linecap="round"/>
+  <circle cx="6.1" cy="28.7" r="1.45" fill="url(#jack-gold-rim)" stroke="#111d3b" stroke-width="0.6"/>
+  <circle cx="41.9" cy="28.7" r="1.45" fill="url(#jack-gold-rim)" stroke="#111d3b" stroke-width="0.6"/>
+
+  <!-- Crossguard central jewel -->
+  <path d="M24 27.3 L28.5 31.8 L24 36.3 L19.5 31.8 Z" fill="url(#jack-gold)" stroke="#fff5c6" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 29.1 L26.7 31.8 L24 34.5 L21.3 31.8 Z" fill="url(#jack-enamel)"/>
+  <circle cx="24" cy="31.8" r="1.0" fill="#fff8dc"/>
+
+  <!-- Faceted diamond pommel -->
+  <path d="M24 40.2 L28.4 43.1 L24 46.0 L19.6 43.1 Z" fill="url(#jack-gold)" stroke="#fff5c6" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="M24 41.7 L25.9 43.1 L24 44.5 L22.1 43.1 Z" fill="url(#jack-enamel-deep)"/>
+</svg>

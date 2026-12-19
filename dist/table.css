@@ -1,0 +1,1014 @@
+/* Table, hands and rank picker */
+
+/* Editor Panel Shell & Header */
+
+.editor {
+  container-type: inline-size;
+  container-name: table;
+  position: relative;
+  background-image:
+    radial-gradient(ellipse 76% 48% at 50% 0%, rgba(144, 201, 255, 0.065), transparent 72%),
+    radial-gradient(ellipse 46% 42% at 90% 100%, rgba(241, 203, 134, 0.045), transparent 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  transition: opacity 0.2s ease;
+}
+
+.editor[inert] {
+  opacity: 0.58;
+}
+
+.editor > .row:first-child {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.editor > .row:first-child h2 {
+  letter-spacing: 0.02em;
+}
+
+.editor > .row:first-child h2 svg {
+  color: var(--gold);
+}
+
+/* Legend */
+
+.editor .legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8125rem;
+  color: var(--sub);
+}
+
+.editor .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.editor .legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #27344f, #1a2338);
+  border: 1px solid #475b82;
+  flex: none;
+}
+
+.editor .legend .free {
+  background: #0d1323;
+  border-color: rgba(144, 201, 255, 0.58);
+  box-shadow: inset 0 0 4px rgba(144, 201, 255, 0.22);
+}
+
+.editor .legend .wild {
+  background: linear-gradient(135deg, #4b3a20, #241b11);
+  border-color: var(--gold);
+}
+
+/* A–K board */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 5px;
+  margin: 14px 0 11px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 68% 120% at 50% 50%, rgba(28, 40, 64, 0.42), rgba(9, 13, 24, 0.84)),
+    url("table-felt-stars.svg") center / cover no-repeat,
+    #0b101d;
+  border: 1px solid rgba(41, 51, 73, 0.92);
+  box-shadow:
+    inset 0 2px 12px rgba(4, 7, 15, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.editor:has(#jokerMode[aria-pressed="true"]) .board {
+  border-color: rgba(241, 203, 134, 0.62);
+  box-shadow:
+    inset 0 2px 12px rgba(4, 7, 15, 0.68),
+    0 0 0 1px rgba(241, 203, 134, 0.24),
+    0 0 22px rgba(241, 203, 134, 0.1);
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 64px;
+  padding: 6px 2px 5px;
+  border-radius: 8px;
+  font-family: var(--serif);
+  font-size: 1.24rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: linear-gradient(180deg, #151f36 0%, #0e1424 100%);
+  border: 1px solid rgba(144, 201, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(144, 201, 255, 0.1),
+    0 2px 6px rgba(4, 7, 15, 0.36);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.slot::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  pointer-events: none;
+}
+
+.slot small {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  height: 17px;
+  min-width: 24px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.01em;
+  color: var(--sub);
+  background: rgba(144, 201, 255, 0.06);
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.slot small svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+
+/* Highlight high-scoring slots without overriding the best move. */
+.slot:where([data-score="4"]) small {
+  color: var(--aqua);
+  background: rgba(144, 201, 255, 0.12);
+}
+
+.slot:where([data-score="7"]) {
+  border-color: rgba(144, 201, 255, 0.46);
+}
+
+.slot:where([data-score="7"]) small {
+  color: #e4f2ff;
+  background: rgba(144, 201, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(144, 201, 255, 0.42);
+}
+
+.slot:hover {
+  transform: translateY(-2px);
+  border-color: var(--aqua);
+  color: #ffffff;
+  background: linear-gradient(180deg, #1b2844 0%, #121c33 100%);
+  box-shadow:
+    0 6px 14px rgba(144, 201, 255, 0.16),
+    inset 0 1px 0 rgba(144, 201, 255, 0.22);
+  z-index: 2;
+}
+
+.slot:active {
+  transform: translateY(0);
+}
+
+/* Occupied slot — calm recessed slate so open slots & best moves stand out */
+.slot.taken {
+  color: #92a2c1;
+  background: linear-gradient(180deg, #182033 0%, #121828 100%);
+  border-color: #242f47;
+  box-shadow: inset 0 2px 5px rgba(5, 8, 16, 0.5);
+}
+
+.slot.taken::before {
+  border-color: rgba(255, 255, 255, 0.015);
+}
+
+.slot.taken small {
+  color: #8091af;
+  background: transparent;
+  box-shadow: none;
+}
+
+.slot.taken:hover {
+  transform: translateY(-1px);
+  color: var(--sub);
+  border-color: rgba(144, 201, 255, 0.48);
+  background: linear-gradient(180deg, #222e48 0%, #192238 100%);
+  box-shadow: 0 4px 10px rgba(4, 7, 15, 0.36);
+}
+
+/* Wild Joker on board */
+.slot.joker {
+  color: var(--gold);
+  background:
+    url("table-joker-crest.svg") center / 56px 56px no-repeat,
+    linear-gradient(155deg, #3c2f1c 0%, #241b12 60%, #1a140d 100%);
+  border-color: rgba(241, 203, 134, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 179, 0.2),
+    0 3px 10px rgba(6, 5, 3, 0.46);
+}
+
+.slot.joker::before {
+  border-color: rgba(241, 203, 134, 0.24);
+}
+
+.slot.joker small {
+  color: var(--gold);
+  background: rgba(241, 203, 134, 0.14);
+  font-size: 0.85rem;
+}
+
+.slot.joker:hover {
+  border-color: #fae0a4;
+  color: #fff2cf;
+  background:
+    url("table-joker-crest.svg") center / 56px 56px no-repeat,
+    linear-gradient(155deg, #483821 0%, #2b2115 60%, #1f170f 100%);
+  box-shadow: 0 5px 14px rgba(241, 203, 134, 0.22);
+}
+
+/* Recommended target slot */
+.slot.best {
+  color: #ffffff;
+  background: linear-gradient(180deg, #1d395c 0%, #122540 100%);
+  border-color: var(--aqua);
+  box-shadow:
+    0 0 0 1px rgba(144, 201, 255, 0.44),
+    0 6px 18px rgba(144, 201, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+  z-index: 2;
+}
+
+.slot.best::before {
+  border-color: rgba(144, 201, 255, 0.36);
+}
+
+.slot.best small {
+  color: #0b1628;
+  background: var(--aqua);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.slot.best[data-score="7"] small {
+  background: #e6f3ff;
+  color: #0b1628;
+}
+
+/* Reclaiming a Joker on board as best move */
+.slot.joker.best {
+  color: #fff2cf;
+  background:
+    url("table-joker-crest.svg") center / 56px 56px no-repeat,
+    linear-gradient(155deg, #473822 0%, #26201a 56%, #142238 100%);
+  border-color: var(--aqua);
+  box-shadow:
+    0 0 0 1px rgba(144, 201, 255, 0.56),
+    0 6px 18px rgba(144, 201, 255, 0.28),
+    inset 0 1px 0 rgba(241, 203, 134, 0.3);
+}
+
+.slot.joker.best small {
+  color: #181207;
+  background: var(--gold);
+}
+
+/* Joker-marking mode hover feedback */
+.editor:has(#jokerMode[aria-pressed="true"]) .slot:hover {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 1px rgba(241, 203, 134, 0.42),
+    0 6px 14px rgba(241, 203, 134, 0.18);
+}
+
+/* Board Helper Row & Joker Toggle */
+
+.editor .desc,
+.editor .handhint {
+  font-size: 0.8125rem;
+  color: var(--sub);
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+#jokerMode[aria-pressed="true"] {
+  color: var(--gold);
+  background: rgba(241, 203, 134, 0.14);
+  border-color: rgba(241, 203, 134, 0.68);
+  box-shadow: 0 0 14px rgba(241, 203, 134, 0.16);
+}
+
+/* Hands Section (My Hand vs Opponent Hand) */
+
+.hands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin: 12px 0 9px;
+  padding-top: 12px;
+  position: relative;
+}
+
+.hands::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--line) 14%,
+    rgba(241, 203, 134, 0.28) 50%,
+    var(--line) 86%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.hand {
+  min-width: 0;
+}
+
+.hand h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--sub);
+  gap: 8px;
+}
+
+.hand:first-child h3 {
+  color: var(--text);
+}
+
+.hand:first-child h3::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(241, 203, 134, 0.48);
+  flex: none;
+}
+
+.hand:last-child h3::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--sub);
+  flex: none;
+}
+
+.handgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+
+/* Shared Celestial Playing Card Stock (.handcard & recommendation .face) */
+
+.handcard,
+.face:not(.redraw) {
+  --ink: #17233c;
+  --pip: #233b6b;
+  --pip-core: #f3d28b;
+  --trim: rgba(176, 137, 68, 0.42);
+  --orn: rgba(168, 128, 56, 0.72);
+  color: var(--ink);
+  background: linear-gradient(180deg, #fcf8ee 0%, #f4ead6 100%);
+  border: 1px solid #cdb383;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 1px 2px rgba(4, 7, 16, 0.46),
+    0 4px 10px rgba(4, 7, 16, 0.34);
+}
+
+.face:not(.redraw)::before,
+.face:not(.redraw)::after {
+  content: none;
+}
+
+/* Player Handcards — Portrait Playing Cards */
+
+.handcard {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 80 / 110;
+  padding: 0;
+  border-radius: 9px;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+/* Inline SVG Card Face Typography & Ornaments */
+
+.handcard .card-ink,
+.face .card-ink {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  stroke: none;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+.card-ink .card-trim {
+  stroke: var(--trim);
+  stroke-width: 0.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.card-ink .card-orn {
+  fill: var(--orn);
+  stroke: none;
+}
+
+.card-ink .card-rank {
+  font-family: var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  fill: var(--ink);
+  stroke: none;
+}
+
+.card-ink .card-pips {
+  color: var(--pip);
+}
+
+.card-ink .pip {
+  color: var(--pip);
+}
+
+.card-ink .pip-core {
+  fill: var(--pip-core);
+  stroke: none;
+}
+
+.card-ink .card-halo {
+  fill: none;
+  stroke: var(--trim);
+  stroke-width: 0.7;
+  stroke-dasharray: 1.6 3.2;
+}
+
+.card-ink .card-halo-inner {
+  fill: none;
+  stroke: var(--trim);
+  stroke-width: 0.55;
+  opacity: 0.65;
+}
+
+/* Opponent Cards — Cool Moonlight Porcelain Stock */
+
+#opp .handcard {
+  --ink: #18253d;
+  --pip: #2f4978;
+  --pip-core: #dce9ff;
+  --trim: rgba(94, 120, 164, 0.38);
+  --orn: rgba(88, 114, 158, 0.66);
+  color: var(--ink);
+  background: linear-gradient(180deg, #f2f6fd 0%, #e1eaf7 100%);
+  border-color: #95abc9;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 1px 2px rgba(4, 7, 16, 0.42),
+    0 3px 8px rgba(4, 7, 16, 0.3);
+}
+
+.handcard:hover {
+  transform: translateY(-3px);
+  border-color: var(--aqua);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(144, 201, 255, 0.42),
+    0 7px 16px rgba(4, 7, 16, 0.46);
+  z-index: 2;
+}
+
+#opp .handcard:hover {
+  border-color: var(--aqua);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 0 0 1px rgba(144, 201, 255, 0.42),
+    0 7px 14px rgba(4, 7, 16, 0.4);
+}
+
+.handcard:active {
+  transform: translateY(-1px);
+}
+
+/* Empty Handcards — Celestial Card Back */
+
+.handcard.empty {
+  font-size: 0;
+  color: transparent;
+  background:
+    url("table-card-back.svg") center / cover no-repeat,
+    linear-gradient(170deg, #162038 0%, #0d1324 100%);
+  border: 1px solid rgba(241, 203, 134, 0.3);
+  box-shadow:
+    inset 0 0 0 3px rgba(11, 16, 29, 0.72),
+    inset 0 0 0 4px rgba(241, 203, 134, 0.16),
+    0 3px 9px rgba(4, 7, 16, 0.4);
+}
+
+#opp .handcard.empty {
+  background:
+    url("table-card-back.svg") center / cover no-repeat,
+    linear-gradient(170deg, #141d32 0%, #0c1222 100%);
+  border-color: rgba(144, 201, 255, 0.26);
+  box-shadow:
+    inset 0 0 0 3px rgba(11, 16, 29, 0.72),
+    inset 0 0 0 4px rgba(144, 201, 255, 0.16),
+    0 3px 9px rgba(4, 7, 16, 0.36);
+}
+
+/* Reserve ::after for the uncertainty indicator. */
+.handcard.empty::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(var(--gold), var(--gold)) center / 16px 1.5px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) center / 1.5px 16px no-repeat;
+  opacity: 0.78;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+  pointer-events: none;
+}
+
+#opp .handcard.empty::before {
+  background:
+    linear-gradient(var(--aqua), var(--aqua)) center / 16px 1.5px no-repeat,
+    linear-gradient(var(--aqua), var(--aqua)) center / 1.5px 16px no-repeat;
+  opacity: 0.7;
+}
+
+.handcard.empty:hover {
+  transform: translateY(-2px);
+  color: transparent;
+  border-color: rgba(241, 203, 134, 0.72);
+  box-shadow:
+    inset 0 0 0 3px rgba(12, 18, 34, 0.72),
+    inset 0 0 0 4px rgba(241, 203, 134, 0.36),
+    0 6px 14px rgba(4, 7, 16, 0.44);
+}
+
+#opp .handcard.empty:hover {
+  border-color: rgba(144, 201, 255, 0.7);
+  box-shadow:
+    inset 0 0 0 3px rgba(12, 18, 34, 0.72),
+    inset 0 0 0 4px rgba(144, 201, 255, 0.36),
+    0 6px 14px rgba(4, 7, 16, 0.42);
+}
+
+.handcard.empty:hover::before {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Joker Card — Obsidian Indigo & Gilded Foil (.handcard.joker & .face.joker) */
+
+.handcard.joker,
+.face.joker {
+  --ink: #f7d996;
+  --pip: #f1cb86;
+  --pip-core: #fff7dc;
+  --trim: rgba(241, 203, 134, 0.48);
+  --orn: rgba(241, 203, 134, 0.82);
+  color: var(--ink);
+  background: linear-gradient(172deg, #212d4d 0%, #141c34 58%, #0e1427 100%);
+  border-color: rgba(241, 203, 134, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 179, 0.24),
+    0 2px 4px rgba(3, 5, 12, 0.5),
+    0 5px 12px rgba(3, 5, 12, 0.42);
+}
+
+#opp .handcard.joker {
+  --ink: #ecd29b;
+  --trim: rgba(218, 188, 134, 0.42);
+  --orn: rgba(218, 188, 134, 0.74);
+  color: var(--ink);
+  background: linear-gradient(172deg, #1c2742 0%, #12192e 58%, #0d1222 100%);
+  border-color: rgba(218, 188, 134, 0.64);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 179, 0.18),
+    0 2px 4px rgba(3, 5, 12, 0.46),
+    0 4px 10px rgba(3, 5, 12, 0.38);
+}
+
+.handcard.joker:hover,
+#opp .handcard.joker:hover {
+  border-color: #fbe1a6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.3),
+    0 0 0 1px rgba(241, 203, 134, 0.38),
+    0 8px 18px rgba(3, 5, 12, 0.5);
+}
+
+/* Recommended Handcard — Royal Sapphire Night, Bright Gold Stars, Pale-Blue Ring & Lift */
+
+#me .handcard.active {
+  --ink: #fff4d2;
+  --pip: #f6d487;
+  --pip-core: #fff9e6;
+  --trim: rgba(246, 212, 135, 0.54);
+  --orn: #f6d487;
+  color: var(--ink);
+  background: linear-gradient(175deg, #1d3d76 0%, #142c59 58%, #0f2145 100%);
+  border-color: var(--aqua);
+  box-shadow:
+    inset 0 1px 0 rgba(205, 231, 255, 0.3),
+    0 0 0 2px rgba(144, 201, 255, 0.44),
+    0 8px 18px rgba(4, 10, 26, 0.56);
+  transform: translateY(-5px);
+  z-index: 2;
+}
+
+#me .handcard.active::before {
+  content: "";
+  position: absolute;
+  top: -4.5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 1.5px;
+  background: var(--aqua);
+  border: 1.5px solid #0f2145;
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 0 1px 4px rgba(4, 10, 26, 0.65);
+  z-index: 3;
+  pointer-events: none;
+}
+
+#me .handcard.active:hover {
+  transform: translateY(-6px);
+  border-color: #bde0ff;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 240, 255, 0.36),
+    0 0 0 2px rgba(144, 201, 255, 0.56),
+    0 10px 22px rgba(4, 10, 26, 0.6);
+}
+
+/* Recommended Joker keeps gilded accents while adopting royal sapphire lift & aqua ring */
+#me .handcard.joker.active {
+  --ink: #ffeab0;
+  --trim: rgba(246, 212, 135, 0.64);
+  --orn: #ffe399;
+  color: var(--ink);
+  background: linear-gradient(175deg, #254886 0%, #172e5c 58%, #101f40 100%);
+  border-color: var(--aqua);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 186, 0.32),
+    0 0 0 2px rgba(144, 201, 255, 0.5),
+    0 8px 18px rgba(4, 10, 26, 0.58);
+}
+
+#me .handcard.joker.active::before {
+  background: var(--gold);
+  border-color: #101f40;
+}
+
+/* Uncertain / Needs Verification Indicator (.unsure) */
+
+.slot.unsure,
+.handcard.unsure,
+#opp .handcard.unsure,
+#opp .handcard.unsure.empty {
+  border-color: rgba(241, 203, 134, 0.88);
+}
+
+.slot.unsure::after,
+.handcard.unsure::after {
+  content: "?";
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font: 700 0.74rem/1 var(--sans);
+  color: #17130a;
+  background: linear-gradient(180deg, #fae0a5, #e2b45d);
+  border: 1.5px solid var(--panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Rank Picker Dialog (#picker) */
+
+#picker {
+  width: min(420px, 92vw);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(144, 201, 255, 0.08), transparent 72%),
+    radial-gradient(ellipse 45% 45% at 90% 100%, rgba(241, 203, 134, 0.05), transparent 72%);
+  box-shadow:
+    0 24px 64px rgba(3, 6, 14, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+#pickTitle {
+  font-size: 1.04rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+#rankgrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pick {
+  position: relative;
+  min-width: 0;
+  height: 54px;
+  border-radius: 9px;
+  font-family: var(--serif);
+  font-size: 1.28rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: linear-gradient(180deg, #1b2439 0%, #12192a 100%);
+  border: 1px solid rgba(144, 201, 255, 0.2);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.025),
+    0 2px 6px rgba(4, 7, 15, 0.34);
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.pick:hover {
+  transform: translateY(-1px);
+  border-color: var(--aqua);
+  color: #ffffff;
+  background: linear-gradient(180deg, #22304c 0%, #162138 100%);
+  box-shadow: 0 5px 14px rgba(144, 201, 255, 0.16);
+}
+
+.pick:active {
+  transform: translateY(0);
+}
+
+.pick.active {
+  color: #ffffff;
+  background: linear-gradient(160deg, #213e63 0%, #152946 100%);
+  border-color: var(--aqua);
+  box-shadow:
+    0 0 0 1px rgba(144, 201, 255, 0.42),
+    inset 0 0 12px rgba(144, 201, 255, 0.18),
+    0 4px 12px rgba(144, 201, 255, 0.2);
+}
+
+.pick.word {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Picker Joker key */
+.pick[data-val="0"] {
+  color: var(--gold);
+  background:
+    url("table-joker-crest.svg") center / 48px 48px no-repeat,
+    linear-gradient(155deg, #3c2f1c 0%, #221a11 100%);
+  border-color: rgba(241, 203, 134, 0.56);
+}
+
+.pick[data-val="0"]:hover {
+  color: #fff2cf;
+  border-color: #fae0a4;
+  box-shadow: 0 5px 14px rgba(241, 203, 134, 0.2);
+}
+
+.pick[data-val="0"].active {
+  color: #fff2cf;
+  border-color: var(--aqua);
+  box-shadow:
+    0 0 0 1px rgba(144, 201, 255, 0.48),
+    0 4px 14px rgba(241, 203, 134, 0.22);
+}
+
+/* Picker Remove / Clear key */
+.pick[data-val="null"] {
+  color: var(--sub);
+  background: rgba(13, 18, 31, 0.72);
+  border: 1px dashed rgba(146, 159, 186, 0.42);
+  box-shadow: none;
+}
+
+.pick[data-val="null"]:hover {
+  color: #f7b7a3;
+  border-color: rgba(241, 158, 134, 0.72);
+  background: rgba(241, 134, 134, 0.09);
+  box-shadow: none;
+}
+
+.pick[data-val="null"].active {
+  color: var(--aqua);
+  border-style: solid;
+  border-color: var(--aqua);
+  background: rgba(144, 201, 255, 0.1);
+}
+
+/* Focus & Responsive Container Queries */
+
+.slot:focus-visible,
+.pick:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.handcard:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 3px;
+  z-index: 4;
+}
+
+@container table (max-width: 660px) {
+  .board {
+    gap: 4px;
+    padding: 8px 6px;
+  }
+
+  .slot {
+    height: 60px;
+    font-size: 1.12rem;
+    gap: 5px;
+  }
+
+  .slot small {
+    font-size: 0.75rem;
+    min-width: 20px;
+    padding: 0 3px;
+  }
+
+  .hands {
+    gap: 16px;
+  }
+
+  .handgrid {
+    gap: 7px;
+  }
+
+  .handcard {
+    border-radius: 8px;
+  }
+}
+
+@container table (max-width: 520px) {
+  /* 14-track grid gives 7 cards on row 1 and 6 symmetrically centered cards on row 2 */
+  .board {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    column-gap: 5px;
+    row-gap: 6px;
+    padding: 8px;
+    margin: 12px 0 10px;
+  }
+
+  .slot {
+    grid-column: span 2;
+    height: 56px;
+    font-size: 1.14rem;
+    gap: 4px;
+  }
+
+  .slot:nth-child(8) {
+    grid-column: 2 / span 2;
+  }
+
+  .editor .legend {
+    gap: 8px;
+    font-size: 0.78rem;
+  }
+}
+
+@container table (max-width: 500px) {
+  .hands {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 12px 0 10px;
+    padding-top: 12px;
+  }
+
+  .handgrid {
+    gap: 8px;
+    margin-top: 8px;
+    max-width: 380px;
+  }
+}
+
+@container table (max-width: 340px) {
+  .board {
+    column-gap: 4px;
+    row-gap: 5px;
+    padding: 6px;
+  }
+
+  .slot {
+    height: 52px;
+    font-size: 1.04rem;
+  }
+
+  .handgrid {
+    gap: 6px;
+  }
+
+  .handcard {
+    border-radius: 7px;
+  }
+}
+
+@media (max-width: 420px) {
+  #rankgrid {
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .pick {
+    height: 48px;
+    font-size: 1.14rem;
+  }
+
+  .pick.word {
+    font-size: 0.82rem;
+  }
+}
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .editor,
+  .board,
+  .slot,
+  .slot small,
+  .handcard,
+  .handcard::before,
+  .pick {
+    transition: none;
+  }
+
+  .slot:hover,
+  .slot:active,
+  .slot.taken:hover,
+  .slot.best,
+  .handcard:hover,
+  .handcard:active,
+  .handcard.empty:hover,
+  .handcard.empty:hover::before,
+  #me .handcard.active,
+  #me .handcard.active:hover,
+  .pick:hover,
+  .pick:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,16 @@
+[package]
+name = "portau-lens-public"
+version = "0.8.3"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", default-features = false, features = ["wry", "compression", "common-controls-v6", "custom-protocol"] }
+serde_json = "1"
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_UI_Controls_Dialogs", "Win32_Graphics_Gdi"] }
+
+[profile.release]
+strip = true

@@ -33,10 +33,10 @@ async function exercise(url){
  }
  wc.on('console-message',event=>{if(event.level==='error')errors.push(event.message)});
  await load();
- assert(await run("document.querySelector('footer').textContent.includes('0.8.2')"));
+ assert(await run("document.querySelector('footer').textContent.includes('0.8.3')"));
  assert.equal(await run("document.querySelector('#policySelect').value"),'sequence-dealer-v1');
  assert(await run("document.querySelector('[data-recognizer=cnn]').getAttribute('aria-pressed')==='true'"));
- for(const id of ['captureStart','pin','compact'])
+ for(const id of ['captureStart','pin','compact','liveOptions','liveHelp'])
   assert.equal(await run("document.getElementById('"+id+"').hidden"),!desktop,id);
  await click('#board [data-rank="1"]');
  for(const [i,r] of [2,4,6,11,5,7,7,12].entries())await card(i<4?'me':'opp',i%4,r);

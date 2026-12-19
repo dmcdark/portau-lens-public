@@ -1,0 +1,23 @@
+Portau Lens · Windows x64 便携版
+
+请先完整解压，再双击 Portau Lens.exe。请保留同目录的 DLL。
+使用系统 Microsoft Edge WebView2 运行时。缺少时可从微软官网下载 Evergreen x64 安装包。
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+点「实时抓取」，在系统弹窗中选择 Warframe 窗口。等待时可点「取消抓取」，并关闭仍打开的选择器。开始后可点「停止抓取」。
+若独占全屏无法捕获，可尝试无边框窗口或手动导入截图。
+点「悬浮建议」进入置顶小窗，可调节不透明度，点「返回牌桌」退出。
+内置 CNN 通过 WebAssembly 在本机运行。遇到识别问题，可以切换到「传统识别」。
+
+对局日志、设置和识别样本保存在本机用户目录 %LOCALAPPDATA%\com.portau.lens.public 下。
+如需带走日志，请在「对局日志」中导出 JSON。旧 Electron 版的日志可以手动导入。
+实时抓取默认不保存原图。需要时在「推演设置」勾选「保存实时抓取原图」。
+开启后，对手回合原图存入 dealer-turns，手动校对手牌时的原图和标注存入 live-samples。
+取消勾选可停止保存，重启后默认关闭。清空面板或删除日志不会删除已保存的文件。
+手动导出训练样本会包含原图，JSON 对局日志不含截图。
+请留意原图可能包含的个人信息，分享时只发送原始 ZIP。
+
+若遇启动故障，先关闭其他实例再重试。请勿删除原数据目录。
+标题栏显示「恢复模式」时，日志和设置会单独保存。原数据仍在，建议导出本次对局。
+需要再次进入恢复模式时，在解压目录打开 PowerShell，运行 & '.\Portau Lens.exe' --recovery
+若仍无法启动，请查看 %LOCALAPPDATA%\com.portau.lens.public\startup-error.log，或尝试修复 WebView2 运行时。

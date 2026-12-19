@@ -4,6 +4,10 @@
 
 Portau Lens 从 Warframe 波陶牌画面识别牌桌、双方手牌和比分，给出出牌与换牌建议。截图识别和推演都在本地完成。网页版支持导入截图和手动录入，Windows 版还支持实时抓取与悬浮建议。
 
+## 0.8.3 · 新牌桌与 Windows 便携版
+
+新版牌桌将推荐用牌和落点一起标出，支持键盘选牌和小屏校对。Windows 便携版使用 Tauri 和系统 WebView2，首次置顶会检查窗口的实际状态。等待共享时可点「取消抓取」。如果系统选择器仍在，请一并关闭。
+
 ## 0.8.2 · 弃牌堆
 
 在实战策略下方点开 **弃牌堆**，可查看双方已弃的点数、张数及能确定的剩余牌数。单换弃 1 张，整手重抽先弃 4 张。正常落牌会留在桌上，取回小丑不会消耗牌库。
@@ -30,6 +34,10 @@ Portau Lens 从 Warframe 波陶牌画面识别牌桌、双方手牌和比分，�
 2. 在「实时抓取」旁切换 CNN 和传统识别。程序会记住选择，切换时无需重新选择窗口。
 3. 点 **悬浮建议** 查看下一步和公共牌库，点 **返回牌桌** 可继续校对。
 
+便携版使用系统 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)，离线运行内置的 WebAssembly 模型。日志、偏好和识别样本位于 `%LOCALAPPDATA%\com.portau.lens.public`。旧版日志可从「对局日志」导出 JSON 后导入。若存储目录被同名文件占用，程序会保留原数据，改用独立的恢复配置。恢复模式的日志请另行导出。
+
+**实时原图默认不保存。** 如需积累识别样本，请在「推演设置」勾选「保存实时抓取原图」。对手回合的完整画面保存在 `dealer-turns`，手动校对手牌时的原图和标注保存在 `live-samples`。取消勾选可停止保存，重启后默认关闭。清空面板不会删除磁盘上的文件。完整画面可能包含聊天或个人信息，分享前请先检查。手动导出样本仍会包含原图，对局日志不含截图。
+
 ## 网页版
 
 [打开 Portau Lens 网页版](https://furyth666.github.io/portau-lens-public/)。选择、拖入或粘贴一张完整牌桌截图，保留双方手牌、中央牌位和比分。每次出牌或换牌后，导入下一张截图即可。
@@ -55,6 +63,7 @@ Portau Lens 从 Warframe 波陶牌画面识别牌桌、双方手牌和比分，�
 | `npm run desktop` | 启动桌面版 |
 | `npm test` | 检查牌序、换牌、日志、庄家策略和离线 CNN |
 | `npm run test:ui` | 用独立的临时数据目录检查桌面版和网页版 |
+| `npm run build:portable` | 构建和测试 [Windows x64 便携包](docs/PORTABLE.md) |
 | `npm run build:win` | 生成 `out/Portau Lens/` 下的 Windows 程序 |
 | `npm run build:win -- --versioned` | 在带版本号的独立目录打包 |
 

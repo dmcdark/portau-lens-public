@@ -60,13 +60,15 @@ function editor(){
  $('jokerMode').textContent=markJoker?'点选小丑位置':'标记小丑';
  $('board').innerHTML=symbols.slice(1).map((s,i)=>{
    const r=i+1,t=state.board.includes(r),wild=state.jokers.includes(r),d=doubts.has('b'+r);
-   const info=wild?'小丑':t?'已占':'空位，可得 '+points(r)+' 分';
-   return '<button data-rank="'+r+'" class="slot'+(t?' taken':'')+(wild?' joker':'')+(d?' unsure':'')+'" aria-label="'+s+' '+info+(d?'，请核对':'')+'" aria-pressed="'+t+'">'+s+'<small>'+(wild?'✦':t?svg('check'):'+'+points(r))+'</small></button>';
+   const score=t?0:points(r);
+   const info=wild?'小丑':t?'已占':'空位，可得 '+score+' 分';
+   return '<button data-rank="'+r+'" data-score="'+score+'" class="slot'+(t?' taken':'')+(wild?' joker':'')+(d?' unsure':'')+'" aria-label="'+s+' '+info+(d?'，请核对':'')+'" aria-pressed="'+t+'">'+s+'<small>'+(wild?'✦':t?svg('check'):'+'+score)+'</small></button>';
  }).join('');
  for(const seat of ['me','opp']){
   $(seat).innerHTML=state[seat].map((r,i)=>{
    const d=doubts.has(seat+i),n=(seat==='me'?'我方':'对手')+'第 '+(i+1)+' 张';
-   return '<button class="handcard'+(d?' unsure':'')+(r===0?' joker':'')+'" data-idx="'+i+'" aria-label="'+n+' '+(r===null?'未指定':show(r))+(d?'，请核对':'')+'">'+show(r)+svg('down')+'</button>';
+   const face=r===null?show(r):portauCardFace(r);
+   return '<button aria-haspopup="dialog" class="handcard'+(r===null?' empty':'')+(d?' unsure':'')+(r===0?' joker':'')+'" data-idx="'+i+'" aria-label="'+n+' '+(r===null?'未指定':show(r))+(d?'，请核对':'')+'">'+face+'</button>';
   }).join('');
  }
 }
@@ -199,7 +201,12 @@ function movesLine(line){
  return '<div class="line'+(line.length>3?' long':'')+'">'+cells+'</div>';
 }
 function draw(){
- document.querySelectorAll('.slot.best,.handcard.active').forEach(el=>el.classList.remove('active','best'));
+ document.querySelector('.slot.best')?.classList.remove('best');
+ const active=$('me').querySelector('.active');
+ if(active){
+   active.classList.remove('active');
+   active.removeAttribute('aria-description');
+ }
  const full=state.board.length===13,missing=!state.board.length||!state.me.some(r=>r!==null)||!state.opp.some(r=>r!==null);
  const unidentified=fromShot&&(state.me.some((r,k)=>r===null&&doubts.has('me'+k))||state.opp.some((r,k)=>r===null&&doubts.has('opp'+k)));
  const noMove=!candidates.length,live=depth===0;
@@ -210,7 +217,7 @@ function draw(){
  $('analysisNotes').hidden=true;
  $('choices').hidden=true;
  if(full||missing||noMove||unidentified||pending){
-   const [title,desc]=pending?['正在识别','正在定位桌面和双方手牌…']:full?['牌局已结束',known?'我方 '+mine+' 分，对手 '+theirs+' 分。':'13 个牌位均已填满。']:unidentified?['请先补全手牌','点击带问号的空白手牌，选择截图中的点数。']:missing?['等待牌局','导入截图，或手动标出已占牌位并填写双方手牌。']:liveActor!=='me'?[liveActor==='opp'?'等待庄家行动':'请确认行动方','轮到你且画面稳定时，可点「确认我方回合」。']:['请核对当前牌面',!known?'请填写双方比分。':invalidCounts()?'同点数牌或小丑超过四张，请检查手牌与桌面。':doubts.size?'请确认带问号的手牌和桌面位置。':'请补全双方各四张手牌。'];
+   const [title,desc]=pending?['正在识别','正在定位桌面和双方手牌…']:full?['牌局已结束',known?'我方 '+mine+' 分，对手 '+theirs+' 分。':'13 个牌位均已填满。']:unidentified?['请先补全手牌','点击带问号的空白手牌，选择截图中的点数。']:missing?['等待牌局','导入截图，或手动填写牌位、手牌和比分。']:liveActor!=='me'?[liveActor==='opp'?'等待庄家行动':'请确认行动方','轮到你且画面稳定时，可点「确认我方回合」。']:['请核对当前牌面',!known?'请填写双方比分。':invalidCounts()?'同点数牌或小丑超过四张，请检查手牌与桌面。':doubts.size?'请确认带问号的手牌和桌面位置。':'请补全双方各四张手牌。'];
    $('result').innerHTML=manualWaiting?'<div class="noact"><h3>请录入下一手</h3>按新画面更新手牌、桌面和比分。</div>':
     '<div class="noact"><h3>'+title+'</h3>'+desc+'</div>';
    if(full)$('method').textContent='';
@@ -218,8 +225,14 @@ function draw(){
  }
  const m=candidates[selected],exact=live&&m.exact&&Array.isArray(m.end),simulation=live&&!exact;
  const isPass=m.kind==='pass',isTrade=m.kind==='trade',rank=show(m.rank);
- const idx=isPass?-1:Number.isInteger(m.slot)?m.slot:state.me.indexOf(m.kind==='wild'?0:m.rank);
- if(idx>=0)$('me').children[idx].classList.add('active');
+ // A wild move names the target on the board, but the card in hand is the joker.
+ const handRank=m.kind==='wild'?0:m.rank;
+ const idx=isPass?-1:Number.isInteger(m.slot)?m.slot:state.me.indexOf(handRank);
+ if(idx>=0){
+   const card=$('me').children[idx];
+   card.classList.add('active');
+   card.setAttribute('aria-description',selected?'当前走法使用的牌':'推荐走法使用的牌');
+ }
  if(!isTrade&&!isPass)$('board').children[m.rank-1].classList.add('best');
  const locked=exact&&known&&!doubts.size&&candidates.every(p=>p.exact&&p.end?.[0]<p.end?.[1]);
  const single=state.board.length===12;
@@ -227,13 +240,14 @@ function draw(){
  const passRisk=isPass&&known&&single&&mine<theirs+points(Array.from({length:13},(_,i)=>i+1).find(r=>!state.board.includes(r)))&&
     (state.opp.includes(0)||state.opp.some(r=>r!=null&&!state.board.includes(r)));
  const title=passRisk?'重抽后对手可收尾':locked?(single?'收尾仍落后':'对手可锁胜'):moveTitle(m);
- const face=isPass?'↻':m.kind==='wild'||m.rank===0?'✦':rank;
+ const faceClass=isPass?' redraw':handRank===0?' joker':'';
+ const face=isPass?svg('redraw'):portauCardFace(handRank);
  const inferred=effectivePolicy===sequencePolicy;
  const secondLabel=exact?'本手打出后终局比分':simulation?(inferred?'模拟胜率':'样本胜率'):'推演净分';
  const secondValue=exact?finalScore(m):simulation?(doubts.size||!known?'待核对':pct(m.win)):signed(m.delta);
  const firstLabel=locked?'可出':isTrade?'换牌扣分':'本手得分';
  const firstValue=locked?(m.kind==='wild'?'✦ '+rank:rank):signed(m.points);
- const feature='<div class="feature'+(danger?' danger':'')+'"><div class="face">'+face+'</div><div><div class="bigmove">'+title+'</div><div class="nums"><span>'+firstLabel+'<b>'+firstValue+'</b></span><span>'+secondLabel+'<b>'+secondValue+'</b></span></div></div></div>';
+ const feature='<div class="feature'+(danger?' danger':'')+'"><div class="face'+faceClass+'" aria-hidden="true">'+face+'</div><div><div class="bigmove">'+title+'</div><div class="nums"><span>'+firstLabel+'<b>'+firstValue+'</b></span><span>'+secondLabel+'<b>'+secondValue+'</b></span></div></div></div>';
  const ties=candidates.filter(c=>c.delta===candidates[0].delta).length;
  let sub,reason='',detail='',explain=method;
  if(exact){
@@ -286,7 +300,7 @@ function draw(){
  }
  const back=selected?'<button id="back" class="quiet">回到首选</button>':'';
  $('result').innerHTML=feature+(reason||warning?'<p class="reason">'+(warning?'<span class="down">'+warning+'</span>':'')+reason+'</p>':'')+'<div class="spread row"><h3>'+sub+'</h3>'+back+'</div>'+detail;
- if($('back'))$('back').onclick=()=>{selected=0;draw()};
+ if($('back'))$('back').onclick=()=>{selected=0;draw();$('advice').focus({preventScroll:true})};
  $('choices').hidden=false;
  $('netTitle').textContent=secondLabel;
  $('compare').innerHTML=candidates.slice(0,expanded?undefined:4).map((p,i)=>{
@@ -307,7 +321,11 @@ $('depth').onclick=e=>{
  depth=Number(b.dataset.value);for(const t of $('depth').children)t.setAttribute('aria-pressed',t===b);
  refresh();
 };
-$('compare').onclick=e=>{const tr=e.target.closest('tr');if(tr){selected=Number(tr.dataset.number);draw()}};
+$('compare').onclick=e=>{
+ const tr=e.target.closest('tr');if(!tr)return;
+ selected=Number(tr.dataset.number);draw();
+ $('compare').rows[selected].querySelector('button').focus({preventScroll:true});
+};
 $('more').onclick=()=>{expanded=!expanded;if(!expanded&&selected>=4)selected=0;draw()};
 $('jokerMode').onclick=()=>{markJoker=!markJoker;editor();draw()};
 $('board').onclick=e=>{
@@ -322,13 +340,15 @@ $('board').onclick=e=>{
   state.board=state.board.filter(n=>n!==r);state.jokers=state.jokers.filter(n=>n!==r);
  }else state.board.push(r);
  doubts.delete('b'+r);change();
+ $('board').children[r-1].focus({preventScroll:true});
 };
 for(const seat of ['me','opp'])$(seat).onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const k=Number(b.dataset.idx);focusHand={seat,k};
  $('pickTitle').textContent=(seat==='me'?'我方':'对手')+' · 第 '+(k+1)+' 张牌';
- $('rankgrid').innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12,13,0,null].map(r=>'<button data-val="'+r+'" class="pick'+(r===state[seat][k]?' active':'')+(r===null||r===0?' word':'')+'">'+(r===null?'移除':show(r))+'</button>').join('');
+ $('rankgrid').innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12,13,0,null].map(r=>'<button data-val="'+r+'" aria-pressed="'+(r===state[seat][k])+'" class="pick'+(r===state[seat][k]?' active':'')+(r===null||r===0?' word':'')+'">'+(r===null?'移除':show(r))+'</button>').join('');
  $('picker').showModal();
+ $('rankgrid').querySelector('.active')?.focus({preventScroll:true});
 };
 $('rankgrid').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -358,7 +378,7 @@ let sourceImage=null,liveFrame=null;
 let saveQueue=Promise.resolve(),latestSave=0;
 function saveLiveReview(seat,slot){
  const frame=liveFrame;
- if(!window.portauDesktop||!frame||!original)return;
+ if(!window.portauDesktop||!frame||!original||!$('saveOriginals').checked)return;
  frame.reviewed.add(seat+slot);
  const game=book.current(),raw=sourceImage;
  const metadata={schema:'portau-live-label-v1',kind:'game',frame_id:frame.id,captured_at:frame.time,
@@ -374,6 +394,7 @@ function saveLiveReview(seat,slot){
    if(!blob)throw Error('原图编码失败');
    png=await blob.arrayBuffer();
   }
+  if(!$('saveOriginals').checked||frame!==liveFrame)return;
   const dir=await portauDesktop.saveLiveLabel({id:frame.id,png,metadata});
   frame.saved=true;
   if(sequence===latestSave)output.textContent='已自动保存 · '+dir;
@@ -616,14 +637,13 @@ function exportBundle(){
  return {schema_version:1,exported_at:new Date().toISOString(),
    matches:[book?.current(),...(book?.history()||[])].filter(Boolean)};
 }
-function openLogs(copy=false){
+function openLogs(){
  const dlg=$('journalBox');
  if(!dlg.open)dlg.showModal();
  try{renderLogs()}catch(err){
    logMsg('详细列表未能显示，仍可复制原始日志。'+err.message,true);
  }
  $('exportText').value=JSON.stringify(exportBundle(),null,2);
- if(copy){$('exportBox').open=true;copyLogs()}
 }
 async function copyLogs(){
  $('exportBox').open=true;
@@ -676,8 +696,8 @@ function initJournal(){
    observedTurn=null;liveActor='me';clearTradeSlots();manualWaiting=true;appendEntry=true;original=null;fromShot=false;demoMode=false;
    doubts.clear();markJoker=false;mode='手动牌局';release();notice('已记下这手。修改牌面或比分即可记录下一手。',true);refresh();
  };
- $('logs').onclick=()=>openLogs(false);
- $('rescue').onclick=()=>openLogs(true);
+ $('logs').onclick=openLogs;
+ $('rescue').onclick=copyLogs;
  $('copyJson').onclick=copyLogs;
  $('selectJson').onclick=()=>{$('exportBox').open=true;$('exportText').focus();$('exportText').select()};
  $('exportAll').onclick=()=>downloadLog(exportBundle());
@@ -815,24 +835,46 @@ $('importFile').onchange=async e=>{
  try{const hadActive=!!book.current();const n=book.restore(JSON.parse(await file.text()));if(book.current()&&!hadActive){location.reload();return}renderLogs();logMsg('已导入 '+n+' 局。刷新可继续未结束的对局。')}
  catch(err){logMsg('导入失败：'+err.message,true)}
 };
+// The desktop shells block external windows. Keep the official address usable.
+if(window.portauDesktop){
+ const rules=document.querySelector('footer a[target="_blank"]');
+ if(rules){
+  rules.textContent='复制官方规则链接';
+  rules.onclick=async event=>{
+   event.preventDefault();
+   try{await navigator.clipboard.writeText(rules.href);rules.textContent='已复制规则链接'}
+   catch{rules.textContent=rules.href;rules.style.overflowWrap='anywhere'}
+  };
+ }
+}
 const compact=$('compact');compact.hidden=!window.portauDesktop;
 const opacityControl=$('floatOpacity');
 try{
  const saved=Number(localStorage.getItem('portau.float.opacity'));
  if(saved>=35&&saved<=100)opacityControl.value=String(saved);
 }catch{}
-function applyFloatOpacity(){
+async function applyFloatOpacity(){
  $('floatPercent').textContent=opacityControl.value+'%';
- window.portauDesktop?.floatOpacity(Number(opacityControl.value)/100);
+ try{await window.portauDesktop?.floatOpacity(Number(opacityControl.value)/100);return true}
+ catch(err){$('floatStatus').textContent='无法调整透明度，'+err.message;return false}
 }
 opacityControl.oninput=applyFloatOpacity;
 opacityControl.onchange=()=>{
  try{localStorage.setItem('portau.float.opacity',opacityControl.value)}catch{}
 };
 async function floatMode(flag){
- if(flag)applyFloatOpacity();
- const enabled=await portauDesktop.compact(flag);document.body.classList.toggle('compact',enabled);$('floatPanel').hidden=!enabled;
- syncFloat();
+ const back=$('expandPanel');
+ if(compact.disabled||back.disabled)return;
+ compact.disabled=back.disabled=true;
+ try{
+  if(flag&&!await applyFloatOpacity())throw Error($('floatStatus').textContent);
+  const enabled=await portauDesktop.compact(flag);
+  document.body.classList.toggle('compact',enabled);$('floatPanel').hidden=!enabled;
+  syncFloat();
+ }catch(err){
+  if(flag)statusMessage('无法打开悬浮建议，'+err.message,true);
+  else $('floatStatus').textContent='无法返回牌桌，'+err.message;
+ }finally{compact.disabled=back.disabled=false}
 }
 function syncFloat(){
  const result=$('result');

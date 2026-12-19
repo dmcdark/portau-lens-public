@@ -364,26 +364,34 @@ function portraitActor({data,width,height}){
  }
  if(top<height*.009||top>=height*.06)top=0;
  const hudHeight=height-top;
- function glow(cx,red,scale){
+ function glow(cx,red,scale,n){
    // The upper and lower HUDs scale from their respective screen edges.
    const size=hudHeight*scale;
    const centerY=red?top+.223*size:height-.207*size;
+   // At 4K a 15-point grid skips four pixels per step and can miss the
+   // thin illuminated trim. Sample the same area more densely on large HUDs.
+   const mid=(n-1)/2,step=.03/n;
    let hits=0;
-   for(let j=0;j<15;j++)for(let i=0;i<15;i++){
-     const x=Math.floor((cx+(i-7)*.002)*size),y=Math.floor(centerY+(j-7)*.002*size);
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+     const x=Math.floor((cx+(i-mid)*step)*size),y=Math.floor(centerY+(j-mid)*step*size);
      if(x<0||x>=width||y<0||y>=height)continue;
      const k=4*(y*width+x),r=Math.min(255,data[k]*rg),g=Math.min(255,data[k+1]*gg),b=Math.min(255,data[k+2]*bg);
      if(red?(r>155&&r-g>42&&r-b>28):(g>155&&b>180&&g-r>32))hits++;
    }
-   return hits/225;
+   return hits/(n*n);
  }
- function lit(red){
+ function lit(red,n){
    // Both ornaments and the frame must agree at the same HUD scale.
    return [1,.75,.95,.90,.85,.80].some(scale=>
-     glow(.060,red,scale)>=.14&&glow(.252,red,scale)>=.14&&
-     Math.max(glow(.097,red,scale),glow(.215,red,scale))>=.055);
+     glow(.060,red,scale,n)>=.14&&glow(.252,red,scale,n)>=.14&&
+     Math.max(glow(.097,red,scale,n),glow(.215,red,scale,n))>=.055);
  }
- const me=lit(false),opp=lit(true);
+ let me=lit(false,15),opp=lit(true,15);
+ // Preserve positive and conflicting observations. Only resample a missing
+ // signal, and keep the same two-ornament and frame thresholds on retry.
+ if(!me&&!opp&&hudHeight>=1440){
+   me=lit(false,31);opp=lit(true,31);
+ }
  return me===opp?'unknown':me?'me':'opp';
 }
 // A placement sends a diffuse cyan plume above one slot. Sample above the

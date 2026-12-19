@@ -7,16 +7,15 @@
 <title>Portau Lens · 波陶牌助手</title>
 <meta name="description" content="粘贴波陶牌对局截图，在本地识别双方手牌与桌面，推演下一步。">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=0.8.2">
+<link rel="stylesheet" href="style.css?v=0.8.3">
+<link rel="stylesheet" href="table.css?v=0.8.3">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
 <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.8 5.5v6c0 5 3.8 8.3 8.2 10.5 4.4-2.2 8.2-5.5 8.2-10.5v-6Z"/><path d="m8.5 12 2.3 2.4 4.9-5"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .5-1.5 1.2-1.5 2.4m0 3h.01"/></symbol>
 <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
-<symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .7 6M4 4v6h6"/></symbol>
 <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1.4 14q0 1 1.2 1h8.8q1.2 0 1.2-1L19 6M10 10v7m4-7v7"/></symbol>
-<symbol id="diamond" viewBox="0 0 24 24"><path d="m12 1 9 11-9 11-9-11Z"/><path d="m12 6 4 6-4 6-4-6Z"/></symbol>
 <symbol id="cards" viewBox="0 0 24 24"><rect x="9" y="4" width="12" height="17" rx="2"/><path d="M6 5 3 6q-1 .3-.8 2l3 12M15 9l2.3 3.5L15 16l-2.3-3.5Z"/></symbol>
 <symbol id="crown" viewBox="0 0 24 24"><path d="m2 6 5.4 4.5L12 4l4.6 6.5L22 6l-2.5 11h-15Zm3.5 14h13"/></symbol>
 <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -26,48 +25,68 @@
 <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
 <symbol id="journal" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
 <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="demoIcon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+<symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+<symbol id="score" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-5 2h10m-7-2h4"/></symbol>
+<symbol id="stars" viewBox="0 0 24 24"><path d="m10 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm9-2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M14 4h6v6M10 14 20 4M9 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5"/></symbol>
+<path id="card-pip" fill="currentColor" stroke="none" d="M0 -7 Q1 -1 6 0 Q1 1 0 7 Q-1 1 -6 0 Q-1 -1 0 -7Z"/>
+<symbol id="redraw" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/></symbol>
 </defs></svg>
-<header><div class="wrap nav">
- <div class="brand"><img src="mark.svg" width="38" height="38" alt=""><span>Portau <em>Lens</em></span><div class="divider"></div><span class="zh">波陶牌助手</span></div>
- <div class="links"><button class="quiet" id="openHelp"><svg><use href="#help"/></svg>使用说明</button></div>
-</div></header>
-<section id="floatPanel" hidden><div class="row spread"><b>Portau Lens</b><button class="chip" id="expandPanel">返回牌桌</button></div><h2 id="floatMove"></h2><p id="floatSequence" hidden></p><p id="floatStatus"></p><label class="float-opacity">不透明度 <input id="floatOpacity" type="range" min="35" max="100" value="78" aria-label="浮窗不透明度"><output id="floatPercent" for="floatOpacity">78%</output></label></section>
+<header>
+ <div class="wrap nav">
+  <div class="brand"><img src="mark.svg?v=0.8.3" width="40" height="40" alt=""><span>Portau <em>Lens</em></span><span class="zh">波陶牌助手</span></div>
+  <div class="links">
+   <button class="quiet" id="logs" title="对局日志" aria-haspopup="dialog"><svg><use href="#journal"/></svg>对局日志<span id="logCount" hidden></span></button>
+   <button class="quiet" id="openHelp" title="使用说明" aria-label="使用说明" aria-haspopup="dialog"><svg><use href="#help"/></svg><span>使用说明</span></button>
+   <button class="chip" id="newGame" title="保存并下载上一局日志，清空牌桌"><svg><use href="#plus"/></svg>新开一局</button>
+  </div>
+ </div>
+</header>
+<section id="floatPanel" hidden><div class="row spread"><b><img src="mark.svg?v=0.8.3" width="24" height="24" alt=""> Portau Lens</b><button class="chip" id="expandPanel">返回牌桌</button></div><h2 id="floatMove"></h2><p id="floatSequence" hidden></p><p id="floatStatus"></p><label class="float-opacity">不透明度 <input id="floatOpacity" type="range" min="35" max="100" value="78" aria-label="浮窗不透明度"><output id="floatPercent" for="floatOpacity">78%</output></label></section>
 <main class="wrap">
- <div class="titlebar">
-  <div class="row"><h1>牌局分析</h1><span id="mode" class="tag">等待牌桌</span></div>
-  <div class="row actions"><button class="quiet" id="demo"><svg><use href="#reset"/></svg>载入示例</button><button class="quiet" id="clear"><svg><use href="#trash"/></svg>清空面板</button>
-   <button class="quiet" id="logs" aria-haspopup="dialog"><svg><use href="#journal"/></svg>对局日志<span id="logCount" hidden></span></button>
-   <button class="quiet" id="rescue">复制日志</button>
-   <button class="primary" id="newGame" title="保存并下载上一局日志，清空牌桌"><svg><use href="#plus"/></svg>新开一局</button></div>
+ <div class="row captureBar">
+  <div class="row pageTitle" id="session" tabindex="-1"><h1>牌局分析</h1><span id="mode" class="tag" role="status">等待牌桌</span><a class="jump" href="#advice">查看推荐<svg><use href="#down"/></svg></a></div>
+  <div class="row actions">
+   <button class="quiet" id="demo"><svg><use href="#demoIcon"/></svg>载入示例</button>
+   <button class="quiet" id="clear"><svg><use href="#trash"/></svg>清空面板</button>
+  </div>
+  <div id="recognitionMode" class="segments" role="group" aria-label="识别算法">
+   <button type="button" data-recognizer="cnn" aria-pressed="true">CNN 识别</button>
+   <button type="button" data-recognizer="classic" aria-pressed="false">传统识别</button>
+  </div>
+  <button class="chip" id="compact" hidden>悬浮建议</button>
+  <button class="chip" hidden id="pin" aria-pressed="false">窗口置顶</button>
+  <button id="myTurn" class="chip" hidden>确认我方回合</button>
+  <button class="primary" id="captureStart" hidden aria-pressed="false">实时抓取</button>
+  <span id="captureStatus" role="status"></span>
  </div>
  <div role="status" id="saveMsg" hidden></div>
  <div class="layout">
-  <section class="left">
-   <section class="capturePanel" aria-labelledby="captureTitle"><div class="row captureBar"><h2 id="captureTitle">牌桌画面</h2><button class="primary" id="captureStart" hidden>实时抓取</button><div id="recognitionMode" class="segments" role="group" aria-label="识别算法">
-     <button type="button" data-recognizer="cnn" aria-pressed="true">CNN 识别</button>
-     <button type="button" data-recognizer="classic" aria-pressed="false">传统识别</button>
-    </div><button class="chip" id="compact" hidden>悬浮建议</button><button class="chip" hidden id="pin" aria-pressed="false">窗口置顶</button><button id="myTurn" class="chip" hidden>确认我方回合</button><span id="captureStatus" role="status"></span></div>
-   <div id="drop" class="drop">
-    <input id="uploadFile" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
-    <div id="blank">
-
-     <div class="dropcopy">
-      <h2>导入对局截图</h2>
-      <p>拖放图片，或按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴</p>
-      <button class="primary" id="choose"><svg><use href="#upload"/></svg>选择图片</button>
+  <section class="left" aria-label="牌桌">
+   <section class="capturePanel" aria-label="牌桌画面">
+    <div id="drop" class="drop">
+     <input id="uploadFile" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+     <div id="blank">
+      <div class="dropcopy">
+       <h2>导入对局截图</h2>
+       <p>拖放图片到这里，或按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴</p>
+       <button class="primary" id="choose"><svg><use href="#upload"/></svg>选择图片</button>
+      </div>
+      <img src="fan.svg" alt="" class="fan" width="420" height="270">
      </div>
-     <img src="fan.svg" alt="" class="fan">
+     <div id="preview" hidden>
+      <button class="previewPic" id="zoomShot" aria-label="放大查看截图"><canvas id="shot"></canvas></button>
+      <div class="previewBar">
+       <details id="samples"><summary title="保存截图训练样本">训练样本</summary><label>画面类型 <select id="sampleKind"><option value="game">完整游戏截图</option><option value="result">结算图</option><option value="assistant">助手界面</option></select></label>
+        <button id="saveSample" class="chip">导出原图与当前标注</button><span id="sampleStatus" role="status"></span>
+        <output id="dealerSampleStatus" role="status"></output>
+        <output id="autoSampleStatus" role="status"></output></details>
+       <div class="row tools"><button class="tool" id="zoomBtn"><svg><use href="#zoom"/></svg>放大</button><button class="tool" id="replace"><svg><use href="#upload"/></svg>更换截图</button></div>
+      </div>
+     </div>
+     <span class="shade" hidden id="space">松开以识别截图</span>
     </div>
-    <div id="preview" hidden>
-     <button class="previewPic" id="zoomShot" aria-label="放大查看截图"><canvas id="shot"></canvas></button>
-     <div class="row tools"><button class="tool" id="zoomBtn"><svg><use href="#zoom"/></svg>放大</button><button class="tool" id="replace"><svg><use href="#upload"/></svg>更换截图</button></div>
-    </div>
-    <span class="shade" hidden id="space">松开以识别截图</span>
-   </div>
-   <details id="samples"><summary>保存截图训练样本</summary><label>画面类型 <select id="sampleKind"><option value="game">完整游戏截图</option><option value="result">结算图</option><option value="assistant">助手界面</option></select></label>
-   <button id="saveSample" class="chip">导出原图与当前标注</button><span id="sampleStatus" role="status"></span>
-   <output id="dealerSampleStatus" role="status"></output>
-   <output id="autoSampleStatus" role="status"></output></details>
    </section>
    <div id="notice" role="status" hidden></div>
    <div class="panel editor">
@@ -81,49 +100,66 @@
      <div class="hand"><h3>对手手牌</h3><div id="opp" class="handgrid"></div></div>
     </div>
     <div class="handhint row spread"><span>点击手牌修改点数</span><button id="nextEntry" class="chip" hidden title="保留这手，手动录入下一手">手动记下一手</button></div>
+    <div id="tradeBox" hidden>
+     <label class="allow"><input type="checkbox" checked id="trade">考虑花 1 分换牌</label>
+     <div id="tradeSettings">
+      <p class="tradeHint" id="tradeHint">勾选本手能换的牌。未勾选时只推荐直接出牌。</p>
+      <div id="tradeSlots" role="group" aria-label="本手允许换掉的牌"></div>
+     </div>
+    </div>
+   </div>
+   <div class="stock panel">
+    <section id="sequencePanel" hidden aria-label="双方共用的推算牌序">
+     <div id="sequenceStatus" role="status"></div>
+     <ol id="sequenceCards" aria-label="双方共用，下一张在最左侧"></ol>
+     <details id="sequenceDetails"><summary>查看剩余牌序</summary><div id="sequenceList"></div></details>
+    </section>
+    <details id="discardPanel" hidden><summary id="discardStatus"></summary><div id="discardList"></div></details>
    </div>
   </section>
-  <aside class="panel analysis">
-   <div class="row spread"><h2><svg><use href="#diamond"/></svg>推荐出牌</h2>
-    <div class="segments" id="depth" aria-label="推演模式" role="group"><button data-value="0" aria-pressed="true">实战</button><button data-value="3" aria-pressed="false">3 步</button><button data-value="5" aria-pressed="false">5 步</button><button data-value="7" aria-pressed="false">7 步</button></div>
-   </div>
-   <div id="result" aria-live="polite"></div>
-   <label id="policyControl">实战策略 <select id="policySelect">
-     <option value="sequence-dealer-v1">牌序优先（自动）</option>
-     <option value="observed-dealer-mix-v1">实战庄家（随机补牌）</option>
-    </select></label>
-   <section id="sequencePanel" hidden aria-label="双方共用的推算牌序">
-    <div id="sequenceStatus" role="status"></div>
-    <ol id="sequenceCards" aria-label="双方共用，下一张在最左侧"></ol>
-    <details id="sequenceDetails"><summary>查看剩余牌序</summary><div id="sequenceList"></div></details>
+  <aside class="analysis" aria-label="分析与设置">
+   <section class="panel recommendation" id="advice" tabindex="-1">
+    <div class="row spread">
+     <h2><svg><use href="#stars"/></svg>推荐出牌</h2>
+     <a class="jump" href="#session">返回牌桌<svg><use href="#down"/></svg></a>
+    </div>
+    <div id="result" aria-live="polite"></div>
+    <div class="noact waiting"><h3>等待画面稳定</h3>识别完成后会更新建议。</div>
+    <details id="analysisNotes" hidden><summary>推演说明</summary><p class="method" id="method"></p></details>
    </section>
-   <details id="discardPanel" hidden><summary id="discardStatus"></summary><div id="discardList"></div></details>
-   <div class="scoreline">
-    <label>我方 <input type="number" id="mine" min="0" max="99" step="1" inputmode="numeric" placeholder="分数"></label>
-    <span id="gap"></span>
-    <label>对手 <input type="number" id="theirs" min="0" max="99" step="1" inputmode="numeric" placeholder="分数"></label>
-   </div>
-
-   <div id="choices" hidden>
-    <h3><svg><use href="#chart"/></svg>出牌对比</h3>
+   <section class="panel settings">
+    <h2><svg><use href="#score"/></svg>当前比分</h2>
+    <div class="scoreline">
+     <label>我方 <input type="number" id="mine" min="0" max="99" step="1" inputmode="numeric" placeholder="–"></label>
+     <div class="versus"><span aria-hidden="true">VS</span><span id="gap"></span></div>
+     <label>对手 <input type="number" id="theirs" min="0" max="99" step="1" inputmode="numeric" placeholder="–"></label>
+    </div>
+    <h2><svg><use href="#adjust"/></svg>推演设置</h2>
+    <div class="setting"><span>推演模式</span>
+     <div class="segments" id="depth" aria-label="推演模式" role="group"><button data-value="0" aria-pressed="true">实战</button><button data-value="3" aria-pressed="false">3 步</button><button data-value="5" aria-pressed="false">5 步</button><button data-value="7" aria-pressed="false">7 步</button></div>
+    </div>
+    <label id="policyControl">实战策略 <select id="policySelect">
+      <option value="sequence-dealer-v1">牌序优先（自动）</option>
+      <option value="observed-dealer-mix-v1">实战庄家（随机补牌）</option>
+     </select></label>
+    <div id="liveOptions" hidden>
+     <label><input type="checkbox" id="saveOriginals" autocomplete="off" aria-describedby="livePrivacy"> 保存实时抓取原图</label>
+     <p id="livePrivacy" hidden>对手回合和手牌校对的完整画面会写入本机，可能含个人信息。清空面板后仍保留。</p>
+    </div>
+   </section>
+   <div id="choices" class="panel" hidden>
+    <h2><svg><use href="#chart"/></svg>出牌对比</h2>
     <table><thead><tr><th>首手</th><th>本手得分</th><th id="netTitle">模拟胜率</th></tr></thead><tbody id="compare"></tbody></table>
     <button id="more" hidden class="quiet">展开其余选择</button>
    </div>
-   <div id="tradeBox" hidden>
-    <label class="allow"><input type="checkbox" checked id="trade">考虑花 1 分换牌</label>
-    <div id="tradeSettings">
-     <p class="tradeHint" id="tradeHint">勾选本手能换的牌。未勾选时只推荐直接出牌。</p>
-     <div id="tradeSlots" role="group" aria-label="本手允许换掉的牌"></div>
-    </div>
-   </div>
-   <details id="analysisNotes" hidden><summary>推演说明</summary><p class="method" id="method"></p></details>
   </aside>
  </div>
- <footer><span>Portau Lens 0.8.2 · Warframe 非官方工具</span><a target="_blank" rel="noopener noreferrer" href="https://www.warframe.com/zh-hans/portau-rules">官方规则</a></footer>
+ <footer><span>Portau Lens 0.8.3 · Warframe 非官方工具</span><span class="local"><svg><use href="#shield"/></svg>截图仅在本地处理</span><a target="_blank" rel="noopener noreferrer" href="https://www.warframe.com/zh-hans/portau-rules">官方规则<svg><use href="#external"/></svg></a></footer>
 </main>
 <dialog id="journalBox" aria-labelledby="journalTitle">
  <div class="row spread"><h2 id="journalTitle"><svg><use href="#journal"/></svg>对局日志</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div>
- <p class="method" id="logIntro">记录保存在当前浏览器。新开一局时自动下载上一局的 JSON 日志。下载无反应时可用「复制日志」。可以在这里补填实际出牌和终局比分。</p>
+ <p class="method" id="logIntro">记录保存在本机。新开一局时自动下载上一局的 JSON 日志。下载无反应时可用「复制日志」。可以在这里补填实际出牌和终局比分。</p>
+ <div class="row spread logFoot"><span id="totalGames"></span><button class="chip" id="rescue">复制日志</button><input type="file" id="importFile" accept=".json" hidden><button class="chip" id="importLog">导入日志</button><button class="chip" id="exportAll">下载全部日志</button></div>
  <div id="logStatus" role="status"></div>
  <details id="exportBox">
   <summary>日志文本 · 下载无反应时可复制</summary>
@@ -132,35 +168,45 @@
   <div class="row logFoot"><button class="chip" id="copyJson">复制日志文本</button><button class="chip" id="selectJson">全选文本</button></div>
  </details>
  <div id="records"></div>
- <div class="row spread logFoot"><span id="totalGames"></span><input type="file" id="importFile" accept=".json" hidden><button class="chip" id="importLog">导入日志</button><button class="chip" id="exportAll">下载全部日志</button></div>
 </dialog>
-<dialog id="picker"><div class="row spread"><h2 id="pickTitle"></h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><div id="rankgrid"></div></dialog>
-<dialog id="helpBox">
- <div class="row spread"><h2>使用说明</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div>
- <h3>截取完整牌桌</h3><p>轮到自己出牌时截图。手牌间距变化时会逐张定位，遇到遮挡可移开鼠标再截一次。保留顶部对手、中间 13 个牌位和底部自己的手牌。支持 16∶9 和超宽屏全屏截图。建议保留左侧比分，图片高度至少 720 像素。</p>
- <p>可直接按 Ctrl + V 或 ⌘ + V，或拖入 PNG、JPEG、WebP、BMP 文件。截图只在本页内存中处理，清空或刷新后移除。</p>
- <h3>校对识别结果</h3><p>对照截图检查牌位和手牌，尤其是带问号的格子。点击牌位切换占用状态。要设置桌上的小丑，请先点「标记小丑」，再点对应位置。点击任意手牌可改点数。请同时核对双方分数。非默认缩放、选中高亮或手牌遮挡可能影响识别。</p>
- <h3>新开一局与日志</h3>
+<dialog id="picker" aria-labelledby="pickTitle"><div class="row spread"><h2 id="pickTitle"></h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><div id="rankgrid"></div></dialog>
+<dialog id="helpBox" aria-labelledby="helpTitle">
+ <div class="row spread"><h2 id="helpTitle"><svg><use href="#help"/></svg>使用说明</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div>
+ <details open><summary>截取完整牌桌</summary>
+ <p>轮到自己出牌时截图。手牌间距变化时会逐张定位，遇到遮挡可移开鼠标再截一次。保留顶部对手、中间 13 个牌位和底部自己的手牌。支持 16∶9 和超宽屏全屏截图。建议保留左侧比分，图片高度至少 720 像素。</p>
+ <p>可直接按 Ctrl + V 或 ⌘ + V，或拖入 PNG、JPEG、WebP、BMP 文件。导入的截图只在内存中处理，清空或刷新后移除。「导出原图与当前标注」会另存包含原图的文件。</p>
+ <p id="liveHelp" hidden>桌面版默认不保存实时原图。在「推演设置」中勾选「保存实时抓取原图」后，对手回合的完整画面会保存到本机 dealer-turns，手动校对手牌时的原图与标注会保存到 live-samples。画面可能包含聊天或个人信息。取消勾选可停止保存，重启后默认关闭。清空面板、删除日志或刷新都不会删除已保存的文件。</p>
+ </details>
+ <details><summary>校对识别结果</summary>
+ <p>对照截图检查牌位和手牌，尤其是带问号的格子。点击牌位切换占用状态。要设置桌上的小丑，请先点「标记小丑」，再点对应位置。点击任意手牌可改点数。请同时核对双方分数。非默认缩放、选中高亮或手牌遮挡可能影响识别。</p>
+ </details>
+ <details><summary>新开一局与日志</summary>
  <p>每次成功识别截图都会记录牌面、比分和首选建议。校对会更新当前记录。连续相同的牌面和比分会合并。手动输入时，点「手动记下一手」后再改牌。</p>
- <p>点「新开一局」会先保存本局、下载 JSON 日志，再清空牌桌。清空面板只清除当前显示。示例和识别失败的图片不会写入日志。日志仅保存在此浏览器，不含截图。清理浏览器数据前请先下载备份。</p>
- <p>在「对局日志」可补填结算比分和实际选择。点击出牌对比只查看推演，不会记为实际出牌。补填后请重新下载该局日志。</p>
- <h3>实战模式</h3>
+ <p>点「新开一局」会先保存本局、下载 JSON 日志，再清空牌桌。清空面板只清除当前显示。示例和识别失败的图片不会写入日志。日志保存在本机，不含截图。清理应用或浏览器数据前请先下载备份。</p>
+ <p>在「对局日志」可复制整份日志，也能补填结算比分和实际选择。点击出牌对比只查看推演，不会记为实际出牌。补填后请重新下载该局日志。</p>
+ </details>
+ <details><summary>实战模式</summary>
  <p>默认「牌序优先」从开局的起始牌及双方各四张手牌推算补牌。请保留手牌从左到右的位置，最好从 0 比 0 开始连续识别。若只错过双方各一次普通出牌，助手也会尝试还原开局。</p>
  <p>双方共用同一副牌，最左边是下一张。✦ 表示小丑，带问号的点数只代表权重最高的候选。点「查看剩余牌序」可比较各候选。权重按等可能种子计算，唯一匹配也可能受游戏更新或识别错误影响。每次换牌或出牌后，请以新画面为准。</p>
  <p>匹配成功时，助手会按候选权重比较可用的单换组合和出牌。缺少开局或后续画面不符时，自动改用「实战庄家」的 128 组随机补牌。两种策略都假设庄家优先拿最高分，同分按手牌顺序选择，并混合三种换牌习惯。</p>
- <p>专用神经网络根据 32 项牌局特征预测出牌后的分差变化，训练来自 12 万局模拟对战。排序依次考虑胜率、平局率和平均分差。模拟结果不代表真实胜率。</p>
- <h3>弃牌堆和补牌</h3>
- <p>一副牌按四组 A 至 K 和 4 张小丑计算。单换时弃 1 张，整手重抽时先弃 4 张再补 4 张。普通出牌和小丑留在桌上，填满最后一个牌位后不补牌。用同点数牌取回小丑得 0 分，不抽牌。</p>
- <p>点开「弃牌堆」可看双方已弃的点数。牌序匹配时按剩余牌推算，缺少开局时根据连续画面记录能确认的弃牌。记录不完整时，模拟只排除已确认的牌，若知道弃牌总数会为未知弃牌预留相应张数。</p>
- <p>助手假定牌库已空且还需补牌时才洗回弃牌。实际洗回规则仍待实战验证。洗回后不再预报顺序，改用随机补牌模拟。</p>
- <h3>本回合能换哪些牌</h3>
- <p>默认优先直接出牌。需要比较换牌时，在「考虑花 1 分换牌」下勾选游戏中确认可以换的手牌，手牌顺序从左到右。只会比较你勾选的牌。刚抽到的牌本回合不能再换，仍可正常打出。</p>
+ <p>模拟模式的神经网络根据 32 项牌局特征预测出牌后的分差变化，训练来自 12 万局模拟对战。排序依次考虑胜率、平局率和平均分差。模拟结果不代表真实胜率。</p>
+ </details>
+ <details><summary>弃牌堆和补牌</summary>
+ <p>模型按四组 A 至 K 和 4 张小丑计算。单换时弃 1 张，整手重抽时先弃 4 张再补 4 张。普通出牌和小丑留在桌上，填满最后一个牌位后不补牌。用同点数牌取回小丑得 0 分，不抽牌。</p>
+ <p>点开「弃牌堆」可看双方已弃的点数。牌序匹配时按剩余牌推算，缺少开局时按连续画面记录可确认的弃牌。记录不完整时，模拟只排除已确认的牌，若知道弃牌总数会为未知弃牌预留相应张数。</p>
+ <p>模型假定牌库为空且还需补牌时才洗回弃牌。实际洗回规则仍待实战验证。洗回后不再预报顺序，改用随机补牌模拟。</p>
+ </details>
+ <details><summary>本回合能换哪些牌</summary>
+ <p>默认优先直接出牌。需要比较换牌时，在手牌下方的「考虑花 1 分换牌」中勾选游戏中确认可以换的手牌，手牌顺序从左到右。只会比较你勾选的牌。刚抽到的牌本回合不能再换，仍可正常打出。</p>
  <p>换完请重新截图。新截图会清除上次的勾选。牌桌和对手未变、我方扣分且手牌变化时，助手会推测并标记新抽的牌。截图无法还原所有换牌过程，请以游戏内状态为准。</p>
- <p>仅当所选动作直接填满牌桌时显示该动作的终局比分。其他走法使用模拟；比分或手牌未填全时，请先校对。</p>
- <h3>明牌推演</h3><p>选择 3、5、7 步可切回只看现有手牌的推演。对手按最不利于我方的方式回应，不预测补牌或付费换牌，没牌按跳过处理。点选对比表中的其他首手可查看其结果。</p>
+ <p>仅当所选动作直接填满牌桌时显示该动作的终局比分。比分或手牌未填全时，请先校对。</p>
+ </details>
+ <details><summary>明牌推演</summary>
+ <p>选择 3、5、7 步可切回只看现有手牌的推演。对手按最不利于我方的方式回应，不预测补牌或付费换牌，没牌按跳过处理。点选对比表中的其他首手可查看其结果。</p>
+ </details>
 </dialog>
-<dialog id="sourcePicker"><h2>选择游戏窗口或显示器</h2><p>助手可以放在副屏。请选择 Warframe 窗口，或游戏所在的显示器。</p><select id="sourceList" aria-label="画面来源"></select><div class="row"><button class="primary" id="sourceConfirm">开始识别</button><button class="close">取消</button></div></dialog>
-<dialog id="viewer"><div class="row spread"><h2>截图核对</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><canvas id="big"></canvas></dialog>
-<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=5"></script><script src="rules.js?v=0.8.2"></script><script src="observed-dealer.js?v=0.8.2"></script><script src="solver.js"></script><script src="scores.js?v=2"></script><script src="model.js"></script><script src="forecast.js?v=0.8.2"></script><script src="sequence.js?v=0.8.2"></script><script src="discard.js?v=0.8.2"></script><script src="sequence-policy.js?v=0.8.2"></script><script src="log.js?v=6"></script><script src="capture.js?v=8"></script><script src="cnn.js?v=8"></script><script src="app.js?v=0.8.2"></script>
+<dialog id="sourcePicker" aria-labelledby="sourceTitle"><h2 id="sourceTitle">选择游戏窗口或显示器</h2><p>助手可以放在副屏。请选择 Warframe 窗口，或游戏所在的显示器。</p><select id="sourceList" aria-label="画面来源"></select><div class="row"><button class="primary" id="sourceConfirm">开始识别</button><button class="close">取消</button></div></dialog>
+<dialog id="viewer" aria-labelledby="viewerTitle"><div class="row spread"><h2 id="viewerTitle">截图核对</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div><canvas id="big"></canvas></dialog>
+<script src="ranks.js"></script><script src="court-refs.js"></script><script src="hud.js"></script><script src="vision.js?v=0.8.3"></script><script src="rules.js?v=0.8.3"></script><script src="observed-dealer.js?v=0.8.3"></script><script src="solver.js"></script><script src="scores.js?v=0.8.3"></script><script src="model.js"></script><script src="forecast.js?v=0.8.3"></script><script src="sequence.js?v=0.8.3"></script><script src="discard.js"></script><script src="sequence-policy.js?v=0.8.3"></script><script src="log.js?v=0.8.3"></script><script src="capture.js?v=0.8.3"></script><script src="cnn.js?v=0.8.3"></script><script src="card-face.js?v=0.8.3"></script><script src="app.js?v=0.8.3"></script>
 </body>
 </html>

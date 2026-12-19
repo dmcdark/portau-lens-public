@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" fill="none">
+  <defs>
+    <radialGradient id="jGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f1cb86" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#f1cb86" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#f1cb86" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="60" r="56" fill="url(#jGlow)"/>
+  <g stroke="#f1cb86" stroke-width="0.85" opacity="0.28">
+    <circle cx="60" cy="60" r="41" stroke-dasharray="2 4"/>
+    <circle cx="60" cy="60" r="29"/>
+  </g>
+  <!-- 8-point celestial sunburst -->
+  <path d="M60 10L64.5 47.5L88 26L72.5 55.5L110 60L72.5 64.5L88 94L64.5 72.5L60 110L55.5 72.5L32 94L47.5 64.5L10 60L47.5 55.5L32 26L55.5 47.5Z" fill="#f1cb86" opacity="0.16"/>
+  <path d="M60 22L63 54L98 60L63 66L60 98L57 66L22 60L57 54Z" stroke="#f1cb86" stroke-width="0.7" opacity="0.34"/>
+</svg>

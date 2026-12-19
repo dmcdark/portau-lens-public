@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 100" fill="none">
+ <defs>
+  <linearGradient id="g" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#ffe6a8"/><stop offset="1" stop-color="#c3915f"/></linearGradient>
+  <path id="spark" fill="#ffdd9f" d="M0-8Q.6-.7 6 0 .6.7 0 8-.6.7-6 0-.6-.7 0-8"/>
+ </defs>
+ <g transform="translate(118 50)">
+  <g stroke="#97b3e3" opacity=".5" stroke-width=".8">
+   <circle r="41" stroke-dasharray="1 5"/><circle r="34"/><circle r="29" stroke-dasharray="14 9"/>
+   <path d="M-113 0H-77L-58-13-37 3-25 0H25L42 4 63-10 85 0H113M-75 23l17-36M79-25 63-10M-58-13l-21-11M42 4l10 17 33-21"/>
+   <ellipse rx="59" ry="16" transform="rotate(-15)"/>
+  </g>
+  <g fill="#abc9fc"><circle cx="-77" r="1.8"/><circle cx="-75" cy="23" r="2"/><circle cx="-79" cy="-24" r="1.6"/><circle cx="79" cy="-25" r="2"/><circle cx="85" r="2"/><circle cx="52" cy="21" r="1.5"/></g>
+  <use href="#spark" x="-58" y="-13"/><use href="#spark" x="63" y="-10"/>
+  <path d="M0-45 8-10 20-17 12-5 35 0 12 5 20 17 8 10 0 45-8 10-20 17-12 5-35 0-12-5-20-17-8-10Z" fill="#1c2841" stroke="url(#g)"/>
+  <path d="M0-45 7-7 0 0-7 7-35 0H0L0 45-7 7 0 0 35 0 7-7Z" fill="url(#g)"/>
+  <path d="M0-13 8 0 0 13-8 0Z" fill="#141d33" stroke="#f7d291"/>
+  <use href="#spark"/>
+ </g>
+</svg>
