@@ -557,7 +557,7 @@ function rawScores(){
  return {player:read('mine'),dealer:read('theirs')};
 }
 function statusMessage(msg='',bad=false){
- const extra=temporary?'浏览器存储不可用，本页只临时记录，请下载备份。':'';
+ const extra=temporary?'本地日志无法加载，当前记录仅临时保留，请在关闭前导出。':'';
  $('saveMsg').hidden=!msg&&!extra;
  $('saveMsg').textContent=[msg,extra].filter(Boolean).join(' ');
  $('saveMsg').className=bad||temporary?'error':'';
@@ -651,10 +651,10 @@ function beginRound(){
  try{saved=book.finish()}catch(e){statusMessage('日志保存失败，已保留当前牌局。'+e.message,true);return}
  $('trade').checked=true;reset(false);
  if(!saved){statusMessage('已新开一局。导入第一张截图即可开始记录。');return}
- statusMessage('上一局共 '+saved.entries.length+' 手，已临时保留在对局日志中。新一局已开始。');
+ statusMessage('上一局共 '+saved.entries.length+' 手，已归档到对局日志。新一局已开始。');
 }
 function initJournal(){
- try{book=makePortauLog(sessionStorage)}catch{
+ try{book=makePortauLog(localStorage)}catch{
    temporary=true;
    const ram=new Map();
    book=makePortauLog({length:0,getItem:k=>ram.get(k)??null,setItem:(k,v)=>ram.set(k,v),removeItem:k=>ram.delete(k)});
@@ -720,7 +720,7 @@ function gameDetails(parent,m,open){
   form.onsubmit=e=>{
    e.preventDefault();
    const values=boxes.map(b=>b.value===''?null:b.valueAsNumber);
-   try{book.setFinal(m.match_id,...values);renderLogs(m.match_id);logMsg('比分已更新。请重新下载以保留更改。')}
+   try{book.setFinal(m.match_id,...values);renderLogs(m.match_id);logMsg('比分已更新。')}
    catch(err){logMsg(err.message,true)}
   };
  }
@@ -777,7 +777,7 @@ function renderLogs(openId){
  all.forEach((m,i)=>gameDetails(parent,m,openId?m.match_id===openId:i===0));
  $('totalGames').textContent='已归档 '+history.length+' 局'+(current?' · 本局 '+current.entries.length+' 手':'');
  $('exportAll').disabled=!all.length;
- $('logIntro').textContent='记录仅在当前窗口保留，关闭前可手动导出。可补填实际出牌和终局比分。';
+ $('logIntro').textContent=(temporary?'记录仅临时保留，请在关闭前导出。':'对局自动保存在本机，重启后可继续复盘。')+'可补填实际出牌和终局比分。';
 }
 $('saveSample').onclick=async()=>{
  const output=$('sampleStatus');

@@ -40,7 +40,7 @@
   <div class="links">
    <button class="quiet" id="logs" title="对局日志" aria-haspopup="dialog"><svg><use href="#journal"/></svg>对局日志<span id="logCount" hidden></span></button>
    <button class="quiet" id="openHelp" title="使用说明" aria-label="使用说明" aria-haspopup="dialog"><svg><use href="#help"/></svg><span>使用说明</span></button>
-   <button class="chip" id="newGame" title="暂存上一局日志，清空牌桌"><svg><use href="#plus"/></svg>新开一局</button>
+   <button class="chip" id="newGame" title="归档上一局日志，清空牌桌"><svg><use href="#plus"/></svg>新开一局</button>
   </div>
  </div>
 </header>
@@ -154,7 +154,7 @@
 </main>
 <dialog id="journalBox" aria-labelledby="journalTitle">
  <div class="row spread"><h2 id="journalTitle"><svg><use href="#journal"/></svg>对局日志</h2><button class="close" aria-label="关闭"><svg><use href="#times"/></svg></button></div>
- <p class="method" id="logIntro">记录仅在当前窗口保留，关闭前可手动导出。下载无反应时可用「复制日志」。可以在这里补填实际出牌和终局比分。</p>
+ <p class="method" id="logIntro">对局自动保存在本机，重启后可继续复盘。下载无反应时可用「复制日志」。可以在这里补填实际出牌和终局比分。</p>
  <div class="row spread logFoot"><span id="totalGames"></span><button class="chip" id="rescue">复制日志</button><input type="file" id="importFile" accept=".json" hidden><button class="chip" id="importLog">导入日志</button><button class="chip" id="exportAll">下载全部日志</button></div>
  <div id="logStatus" role="status"></div>
  <details id="exportBox">
@@ -178,8 +178,8 @@
  </details>
  <details><summary>新开一局与日志</summary>
  <p>每次成功识别截图都会记录牌面、比分和首选建议。校对会更新当前记录。连续相同的牌面和比分会合并。手动输入时，点「手动记下一手」后再改牌。</p>
- <p>新开一局会将上一局暂存在对局日志中。关闭窗口后记录清除，需要保留时请手动导出。</p>
- <p>在「对局日志」可复制整份日志，也能补填结算比分和实际选择。点击出牌对比只查看推演，不会记为实际出牌。补填后请重新下载该局日志。</p>
+ <p>重启后会恢复未结束的牌局。点「新开一局」归档上一局，之后可在「对局日志」中逐手复盘。日志不含截图，可手动导出备份。</p>
+ <p>在「对局日志」可复制整份日志，也能补填结算比分和实际选择。点击出牌对比只查看推演，不会记为实际出牌。补填内容会随对局保存。</p>
  </details>
  <details><summary>实战模式</summary>
  <p>默认「牌序优先」从开局的起始牌及双方各四张手牌推算补牌。请保留手牌从左到右的位置，最好从 0 比 0 开始连续识别。若只错过双方各一次普通出牌，助手也会尝试还原开局。</p>
