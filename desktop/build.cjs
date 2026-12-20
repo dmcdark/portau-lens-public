@@ -10,7 +10,7 @@ fs.copyFileSync(path.join(dest,'electron.exe'),path.join(dest,'Portau Lens.exe')
 fs.unlinkSync(path.join(dest,'electron.exe'));
 const app=path.join(dest,'resources','app');
 for(const dir of ['desktop','dist'])fs.mkdirSync(path.join(app,dir),{recursive:true});
-for(const name of ["desktop/main.cjs", "desktop/preload.cjs", "dist/app.js", "dist/cnn.js", "dist/cnn-worker.js", "dist/cnn-data.js", "dist/capture.js", "dist/court-refs.js", "dist/fan.svg", "dist/discard.js", "dist/forecast.js", "dist/hud.js", "dist/index.html", "dist/log.js", "dist/mark.svg", "dist/model.js", "dist/observed-dealer.js", "dist/ranks.js", "dist/rules.js", "dist/scores.js", "dist/sequence.js", "dist/sequence-policy.js", "dist/solver.js", "dist/style.css", "dist/vision.js"]){
+for(const name of ["desktop/main.cjs", "desktop/preload.cjs", "dist/app.js", "dist/capture.js", "dist/card-ace.svg", "dist/card-face.js", "dist/card-jack.svg", "dist/card-joker.svg", "dist/card-king.svg", "dist/card-queen.svg", "dist/cnn-data.js", "dist/cnn-worker.js", "dist/cnn.js", "dist/compass.svg", "dist/court-refs.js", "dist/discard.js", "dist/fan.svg", "dist/forecast.js", "dist/hud.js", "dist/index.html", "dist/log.js", "dist/mark.svg", "dist/model.js", "dist/observed-dealer.js", "dist/ranks.js", "dist/rules.js", "dist/scores.js", "dist/sequence-policy.js", "dist/sequence.js", "dist/sky.svg", "dist/solver.js", "dist/style.css", "dist/table-card-back.svg", "dist/table-felt-stars.svg", "dist/table-joker-crest.svg", "dist/table.css", "dist/vision.js"]){
  fs.copyFileSync(path.join(root,name),path.join(app,name));
 }
 fs.copyFileSync(path.join(root,'package.json'),path.join(app,'package.json'));

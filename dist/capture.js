@@ -1,20 +1,10 @@
 /* Capture only after explicit selection. Compare recognized observations so
    animation outside the table cannot create a second log entry. */
-function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,recognize,accept,stale,stopped,matchId}){
+function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,recognize,accept,stale,stopped}){
  const el=id=>document.getElementById(id);
  const start=el('captureStart'),status=el('captureStatus'),dialog=el('sourcePicker');
  const desktop=window.portauDesktop;
- const originals=el('saveOriginals');
- if(desktop){
-  el('liveOptions').hidden=el('liveHelp').hidden=false;
-  originals.checked=false;
-  start.title='选择共享窗口。默认不保留原图，可在推演设置中开启。';
-  originals.onchange=()=>{
-   el('livePrivacy').hidden=!originals.checked;
-   start.title=originals.checked?'已开启本机保存，清空面板不会删除原图':'选择共享窗口。默认不保留原图，可在推演设置中开启。';
-   el('dealerSampleStatus').textContent=el('autoSampleStatus').textContent='';
-  };
- }
+ start.title='选择共享窗口。实时识别不会自动保存原图。';
  const video=document.createElement('video'),canvas=document.createElement('canvas');
  const native=document.createElement('canvas');
  // Portrait coordinates are measured in frame heights. Keeping the original
@@ -38,29 +28,7 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  video.muted=true;video.playsInline=true;
  let stream=null,starting=false,timer=0,deadline=0,generation=0,previous='',last='',lastFrame=-1;
- let dealerSaved=false,retryAfter=0,episodeId=null;
  let cleanSince=null;
- function saveDealerFrame(actor,id){
-  if(!desktop||!originals.checked||actor!=='opp'||dealerSaved||Date.now()<retryAfter)return;
-  dealerSaved=true;
-  const frameId=episodeId??=crypto.randomUUID();
-  const metadata={schema:'portau-turn-frame-v1',frame_id:frameId,captured_at:new Date().toISOString(),
-   match_id:matchId(),detected_actor:actor,reviewed_actor:null,source_width:native.width,source_height:native.height};
-  // toBlob snapshots this canvas now, before the next video tick can replace it.
-  native.toBlob(async blob=>{
-   try{
-    if(!blob)throw Error('原图编码失败');
-    const png=await blob.arrayBuffer();
-    if(id!==generation||!originals.checked){if(episodeId===frameId)dealerSaved=false;return}
-    const dir=await desktop.saveLiveLabel({id:frameId,metadata,png});
-    if(id===generation&&originals.checked)el('dealerSampleStatus').textContent=opponentName()+'回合原图已保存 · '+dir;
-   }catch(err){
-    if(id!==generation)return;
-    if(episodeId===frameId){dealerSaved=false;retryAfter=Date.now()+5000}
-    el('dealerSampleStatus').textContent=opponentName()+'回合原图保存失败，'+err.message;
-   }
-  },'image/png');
- }
  function releaseStream(source){
   for(const track of source.getTracks()){
    track.onended=track.onmute=track.onunmute=null;
@@ -68,7 +36,7 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
   }
  }
  function stop(message='实时识别已停止'){
-  cleanSince=null;dealerSaved=false;retryAfter=0;episodeId=null;
+  cleanSince=null;
   seenActor=null;pendingActor=null;waiting=null;nextScan=0;generation++;starting=false;
   clearTimeout(timer);clearTimeout(deadline);
   if(stream)releaseStream(stream);
@@ -104,7 +72,6 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
       return;
      }
      seenActor=actor;pendingActor=null;previous='';nextScan=0;cleanSince=null;
-     if(actor==='me'){dealerSaved=false;episodeId=null;retryAfter=0}
      show(true,actorText[actor]+' · 正在确认牌面');
      return;
     }
@@ -134,7 +101,6 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
       if(!accept(canvas,obs,native))throw Error('日志未能保存，请停止抓取后检查存储');
       last=key;
      }
-     saveDealerFrame(obs.actor,id);
      show(false,actorText[obs.actor]);
     }
    }

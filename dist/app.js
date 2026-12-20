@@ -11,7 +11,7 @@ let state=empty(), mode='等待牌桌', depth=0,markJoker=false, selected=0, exp
 let doubts=new Set(), pending=false, focusHand=null;
 let tradeSlots=[],freshSlots=[],liveActor='me',livePrior=null,observedTurn=null;
 let personalCourts=[];
-try{personalCourts=JSON.parse(localStorage.getItem('portau.court-memory.v1')||'[]').filter(r=>
+try{personalCourts=JSON.parse(sessionStorage.getItem('portau.court-memory.v1')||'[]').filter(r=>
  typeof r.code==='string'&&r.code.length===280&&Number.isInteger(r.rank)&&r.raw>=11).slice(-192)}catch{}
 let handCodes=null,splitAt=null;
 function clearTradeSlots(){tradeSlots=[];freshSlots=[];splitAt=null;handCodes=null}
@@ -363,45 +363,19 @@ $('rankgrid').onclick=e=>{
   if(code&&raw>=11&&Number.isInteger(rank)){
    personalCourts=personalCourts.filter(r=>r.code!==code||r.raw!==raw);
    personalCourts.push({raw,rank,code});personalCourts=personalCourts.slice(-192);
-   try{localStorage.setItem('portau.court-memory.v1',JSON.stringify(personalCourts))}catch{notice('当前窗口已记住校正，重启后可能需要重新确认。')}
+   try{sessionStorage.setItem('portau.court-memory.v1',JSON.stringify(personalCourts))}catch{notice('当前窗口已记住校正，重启后可能需要重新确认。')}
   }
  }
  doubts.delete(seat+k);$('picker').close();change();$(seat).children[k].focus({preventScroll:true});
- saveLiveReview(seat,k);
 };
 $('openHelp').onclick=()=>$('helpBox').showModal();
 document.querySelectorAll('dialog').forEach(el=>{
  el.querySelector('.close').onclick=()=>el.close();
  el.onclick=e=>{if(e.target===el){const b=el.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)el.close()}};
 });
-let sourceImage=null,liveFrame=null;
-let saveQueue=Promise.resolve(),latestSave=0;
-function saveLiveReview(seat,slot){
- const frame=liveFrame;
- if(!window.portauDesktop||!frame||!original||!$('saveOriginals').checked)return;
- frame.reviewed.add(seat+slot);
- const game=book.current(),raw=sourceImage;
- const metadata={schema:'portau-live-label-v1',kind:'game',frame_id:frame.id,captured_at:frame.time,
-  match_id:game?.match_id??null,turn_id:observedTurn,entry:game?.entries.at(-1)?.index??null,
-  source_width:raw.width,source_height:raw.height,recognized:original,reviewed:[...frame.reviewed],
-  annotation:{state:snapshotState(),scores:rawScores(),uncertain:[...doubts]}};
- const output=$('autoSampleStatus'),sequence=++latestSave;
- output.textContent='正在保存实战校对样本…';
- saveQueue=saveQueue.then(async()=>{
-  let png;
-  if(!frame.saved){
-   const blob=await new Promise(resolve=>raw.toBlob(resolve,'image/png'));
-   if(!blob)throw Error('原图编码失败');
-   png=await blob.arrayBuffer();
-  }
-  if(!$('saveOriginals').checked||frame!==liveFrame)return;
-  const dir=await portauDesktop.saveLiveLabel({id:frame.id,png,metadata});
-  frame.saved=true;
-  if(sequence===latestSave)output.textContent='已自动保存 · '+dir;
- }).catch(err=>{output.textContent='样本保存失败：'+err.message});
-}
+let sourceImage=null;
 function release(){
- liveFrame=null;sourceImage=null;handCodes=null;splitAt=null;$('sampleStatus').textContent='';
+ sourceImage=null;handCodes=null;splitAt=null;$('sampleStatus').textContent='';
  for(const c of [$('shot'),$('big')]){c.width=1;c.height=1}
  $('preview').hidden=true;$('blank').hidden=false;
 }
@@ -480,8 +454,7 @@ $('myTurn').onclick=()=>{liveActor='me';$('myTurn').hidden=true;refresh()};
 $('captureStart').hidden=!window.portauDesktop;
 const capture=window.portauDesktop && installCapture({
  useCNN:()=>useCNN,
- matchId:()=>book.current()?.match_id??null,
- stopped:()=>{liveFrame=null;livePrior=null;$('myTurn').hidden=true},
+ stopped:()=>{livePrior=null;$('myTurn').hidden=true},
 
  blocked:()=>pending||!!document.querySelector('dialog[open]')||['mine','theirs'].includes(document.activeElement?.id),
  recognize,
@@ -497,7 +470,7 @@ const capture=window.portauDesktop && installCapture({
   $('preview').hidden=false;$('blank').hidden=true;
   const raw=document.createElement('canvas');raw.width=native.width;raw.height=native.height;
   raw.getContext('2d').drawImage(native,0,0);sourceImage=raw;
-  liveFrame={id:crypto.randomUUID(),time:new Date().toISOString(),reviewed:new Set(),saved:false};$('sampleStatus').textContent='';
+  $('sampleStatus').textContent='';
   const actor=obs.actor;
   observedTurn=livePrior&&actor===liveActor&&obs.state.board.length===livePrior.state.board.length?observedTurn:crypto.randomUUID();
   liveActor=actor;livePrior=obs;$('myTurn').hidden=actor!=='unknown';
@@ -677,15 +650,11 @@ function beginRound(){
  let saved;
  try{saved=book.finish()}catch(e){statusMessage('日志保存失败，已保留当前牌局。'+e.message,true);return}
  $('trade').checked=true;reset(false);
- try{localStorage.setItem('portau.lens.started','1')}catch{}
  if(!saved){statusMessage('已新开一局。导入第一张截图即可开始记录。');return}
- try{
-   downloadLog(saved);
-   statusMessage('上一局共 '+saved.entries.length+' 手，'+(temporary?'已请求下载。':'已存入对局日志，可重新下载。')+'新一局已开始。');
- }catch{statusMessage('上一局已归档。请在「对局日志」中手动下载。',true)}
+ statusMessage('上一局共 '+saved.entries.length+' 手，已临时保留在对局日志中。新一局已开始。');
 }
 function initJournal(){
- try{book=makePortauLog(localStorage)}catch{
+ try{book=makePortauLog(sessionStorage)}catch{
    temporary=true;
    const ram=new Map();
    book=makePortauLog({length:0,getItem:k=>ram.get(k)??null,setItem:(k,v)=>ram.set(k,v),removeItem:k=>ram.delete(k)});
@@ -703,7 +672,7 @@ function initJournal(){
  $('exportAll').onclick=()=>downloadLog(exportBundle());
  const active=book.current(),last=active?.entries.at(-1);
  if(last){
-   demoMode=false;appendEntry=false;liveFrame=null;original=last.recognized;fromShot=!!original;
+   demoMode=false;appendEntry=false;original=last.recognized;fromShot=!!original;
    liveActor=last.actor||'me';observedTurn=last.turn_id;$('myTurn').hidden=liveActor!=='unknown';
    state=last.state;setScores(last.scores.player,last.scores.dealer);doubts=new Set(last.uncertain);
    mode='继续对局';depth=last.depth||0;
@@ -808,7 +777,7 @@ function renderLogs(openId){
  all.forEach((m,i)=>gameDetails(parent,m,openId?m.match_id===openId:i===0));
  $('totalGames').textContent='已归档 '+history.length+' 局'+(current?' · 本局 '+current.entries.length+' 手':'');
  $('exportAll').disabled=!all.length;
- $('logIntro').textContent=(temporary?'此浏览器仅临时记录，请及时下载。':'记录保存在当前浏览器。')+'新开一局时自动下载上一局的 JSON 日志。可补填实际出牌和终局比分。';
+ $('logIntro').textContent='记录仅在当前窗口保留，关闭前可手动导出。可补填实际出牌和终局比分。';
 }
 $('saveSample').onclick=async()=>{
  const output=$('sampleStatus');
@@ -835,18 +804,6 @@ $('importFile').onchange=async e=>{
  try{const hadActive=!!book.current();const n=book.restore(JSON.parse(await file.text()));if(book.current()&&!hadActive){location.reload();return}renderLogs();logMsg('已导入 '+n+' 局。刷新可继续未结束的对局。')}
  catch(err){logMsg('导入失败：'+err.message,true)}
 };
-// The desktop shells block external windows. Keep the official address usable.
-if(window.portauDesktop){
- const rules=document.querySelector('footer a[target="_blank"]');
- if(rules){
-  rules.textContent='复制官方规则链接';
-  rules.onclick=async event=>{
-   event.preventDefault();
-   try{await navigator.clipboard.writeText(rules.href);rules.textContent='已复制规则链接'}
-   catch{rules.textContent=rules.href;rules.style.overflowWrap='anywhere'}
-  };
- }
-}
 const compact=$('compact');compact.hidden=!window.portauDesktop;
 const opacityControl=$('floatOpacity');
 try{

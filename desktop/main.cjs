@@ -3,7 +3,13 @@ const {app,BrowserWindow,desktopCapturer,ipcMain,session,dialog,screen}=require(
 const path=require('node:path');
 const sources=()=>desktopCapturer.getSources({types:['window','screen'],thumbnailSize:{width:0,height:0}});
 app.setName('Portau Lens Public');
+app.commandLine.appendSwitch('disable-background-networking');
 app.whenReady().then(async()=>{
+ session.defaultSession.webRequest.onBeforeRequest(({url},done)=>{
+  const target=new URL(url);
+  const local=target.protocol==='file:'&&!target.host;
+  done({cancel:!local&&target.protocol!=='blob:'&&target.protocol!=='data:'});
+ });
  const win=new BrowserWindow({width:1250,height:900,autoHideMenuBar:true,
   webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,backgroundThrottling:false}});
  let selected=null,normal=null;
@@ -24,20 +30,6 @@ app.whenReady().then(async()=>{
   const result=await dialog.showSaveDialog(win,{defaultPath:'Portau-sample-'+Date.now()+'.json',filters:[{name:'标注样本',extensions:['json']}]});
   if(result.canceled)return null;
   await require('node:fs/promises').writeFile(result.filePath,data,'utf8');return result.filePath;
- });
- ipcMain.handle('save-live-label',async(event,{id,metadata,png})=>{
-  local(event);
-  if(typeof id!=='string'||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw Error('样本标识无效');
-  const fs=require('node:fs/promises'),dir=path.join(app.getPath('userData'),metadata?.schema==='portau-turn-frame-v1'?'dealer-turns':'live-samples');
-  await fs.mkdir(dir,{recursive:true});
-  const image=path.join(dir,id+'.png'),label=path.join(dir,id+'.json');
-  if(png){
-   await fs.writeFile(image+'.tmp',new Uint8Array(png));
-   await fs.rename(image+'.tmp',image);
-  }else await fs.access(image);
-  await fs.writeFile(label+'.tmp',JSON.stringify({...metadata,image:id+'.png'}));
-  await fs.rename(label+'.tmp',label);
-  return dir;
  });
  ipcMain.handle('compact',(event,flag)=>{
   local(event);
