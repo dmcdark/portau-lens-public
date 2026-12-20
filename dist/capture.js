@@ -58,13 +58,13 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
     portraitCtx.drawImage(video,0,0,pw,ph,0,0,pw,ph);
     const scanDue=performance.now()>=nextScan;
     if(scanDue)copyNative();
-    const fallback=readPortauActor(portraitCtx.getImageData(0,0,pw,ph));
-    const actor=useCNN()?await captionActor(portrait,fallback):fallback;
+    const caption=useCNN()?await captionActor(portrait,null):null;
     if(id!==generation)return;
+    const actor=caption??readPortauActor(portraitCtx.getImageData(0,0,pw,ph));
 
     if(actor!==seenActor){
      const now=performance.now();
-     if(pendingActor!==actor){pendingActor=actor;pendingSince=now;return}
+     if(pendingActor!==actor){pendingActor=actor;pendingSince=now;nextScan=0;return}
      // Brief gaps in the portrait effect occur even on an unchanged table.
      // A prolonged gap still suppresses advice and allows manual confirmation.
      if(actor==='unknown'&&seenActor!==null&&now-pendingSince<1200){
@@ -72,8 +72,8 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
       return;
      }
      seenActor=actor;pendingActor=null;previous='';nextScan=0;cleanSince=null;
+     // The confirmation frame already has a matching native snapshot.
      show(true,actorText[actor]+' · 正在确认牌面');
-     return;
     }
     if(pendingActor!==null){pendingActor=null;nextScan=0}
     if(!scanDue)return;
@@ -87,18 +87,22 @@ function installCapture({useCNN=()=>false,opponentName=()=>'庄家',blocked,reco
     }
     if(id!==generation)return;
     if(obs.placementGlow){
-     cleanSince=null;previous='';nextScan=performance.now()+180;
+     cleanSince=null;previous='';nextScan=0;
      show(true,actorText[actor]+' · 等待放牌特效结束');return;
     }
-    nextScan=performance.now()+650;
+    nextScan=performance.now()+350;
     const key=JSON.stringify([obs.state,obs.score,obs.uncertain,obs.split,obs.actor]);
     if(!obs.state.board.length||obs.state.me.every(r=>r===null)||obs.state.opp.every(r=>r===null)){
-     cleanSince=null;previous='';show(true,'等待完整游戏牌桌');
+     cleanSince=null;previous='';nextScan=performance.now()+650;show(true,'等待完整游戏牌桌');
     }else if(previous!==key){previous=key;cleanSince=performance.now();nextScan=0;show(true,actorText[actor]+' · 正在确认牌面稳定')}
     else{
      if(performance.now()-cleanSince<200){nextScan=0;return}
      if(key!==last){
-      if(!accept(canvas,obs,native))throw Error('日志未能保存，请停止抓取后检查存储');
+      const accepted=accept(canvas,obs,native,performance.now()-cleanSince>=600);
+      if(accepted==='retry'){
+       nextScan=0;show(true,'牌序与画面不符，正在复核');return;
+      }
+      if(!accepted)throw Error('日志未能保存，请停止抓取后检查存储');
       last=key;
      }
      show(false,actorText[obs.actor]);

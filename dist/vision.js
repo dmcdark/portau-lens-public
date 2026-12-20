@@ -411,7 +411,7 @@ function placementGlow({data,width,height},board){
  }).sort((a,b)=>a-b);
  return coverage[12]>=.46&&coverage[12]-coverage[6]>=.28;
 }
-function scan(img,personal=[]) {
+function scan(img,personal=[],{actor,cnn=false}={}) {
  if(!models)models=globalThis.portauModel.map(([rank,face,encoded])=>{
   const buf=atob(encoded);return {rank,face:!!face,v:unit(Float32Array.from(buf,c=>c.charCodeAt(0)-128))};
  });
@@ -441,7 +441,8 @@ function scan(img,personal=[]) {
     const weakLayout=quality<.50||(quality<.57&&!strongLocal);
     const unsure=!!g.cornerDoubt||unknown||g.value<.6||g.gap<.066||weakLayout||light<.44;
     const rawRank=unknown?null:g.rank;
-    const code=rawRank>=11?signature(pix,b):null;
+    // CNN replaces the template rank and clears the correction code.
+    const code=!cnn&&rawRank>=11?signature(pix,b):null;
     let match=null;
     if(code&&quality>=.50&&light>=(quality<.57?.52:.44)){
       match=personal.findLast(r=>r.raw===rawRank&&r.code===code)?.rank??remembered(rawRank,code,refs);
@@ -512,7 +513,7 @@ function scan(img,personal=[]) {
      for(const card of board)card.unsure=true;
    }
  }
- return {quality,name:a.name,me,opp,board,placementGlow:placementGlow(img,board),actor:portraitActor(img)};
+ return {quality,name:a.name,me,opp,board,placementGlow:placementGlow(img,board),actor:actor??portraitActor(img)};
 }
 const hudGains=typeof module==='undefined'?globalThis.portauHudGains:require('./hud.js');
 globalThis.readPortauActor=portraitActor;

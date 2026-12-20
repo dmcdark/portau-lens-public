@@ -1,6 +1,7 @@
 'use strict';
 const {app,BrowserWindow,desktopCapturer,ipcMain,session,dialog,screen}=require('electron');
 const path=require('node:path');
+const {readFileSync,writeFileSync}=require('node:fs');
 const sources=()=>desktopCapturer.getSources({types:['window','screen'],thumbnailSize:{width:0,height:0}});
 app.setName('Portau Lens Public');
 app.commandLine.appendSwitch('disable-background-networking');
@@ -14,6 +15,27 @@ app.whenReady().then(async()=>{
   webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,backgroundThrottling:false}});
  let selected=null,normal=null;
  let floatOpacity=.78;
+ const positionFile=path.join(app.getPath('userData'),'portau-float-position.json');
+ let position=null;
+ try{
+  const {x,y}=JSON.parse(readFileSync(positionFile,'utf8'));
+  if(Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(x)<1e7&&Math.abs(y)<1e7)position={x,y};
+ }catch{}
+ function saveFloatPosition(){
+  if(!normal)return;
+  const {x,y}=win.getNormalBounds();
+  position={x,y};
+  try{writeFileSync(positionFile,JSON.stringify(position),'utf8')}catch{}
+ }
+ function restoreFloatPosition(){
+  const width=470,height=245;
+  if(!position){win.setSize(width,height);return}
+  const area=screen.getDisplayMatching({...position,width,height}).workArea;
+  const x=Math.max(area.x,Math.min(position.x,area.x+area.width-width));
+  const y=Math.max(area.y,Math.min(position.y,area.y+area.height-height));
+  win.setBounds({x,y,width,height});
+ }
+ win.on('close',saveFloatPosition);
  function local(event){if(event.senderFrame!==win.webContents.mainFrame)throw Error('Invalid source')}
  ipcMain.handle('sources',async event=>{
   local(event);
@@ -35,8 +57,10 @@ app.whenReady().then(async()=>{
   local(event);
   if(flag&&!normal){
    normal={bounds:win.getNormalBounds(),pinned:win.isAlwaysOnTop(),max:win.isMaximized()};
-   if(normal.max)win.unmaximize();win.setSize(470,245);win.setAlwaysOnTop(true);win.setOpacity(floatOpacity);
+   if(normal.max)win.unmaximize();
+   restoreFloatPosition();win.setAlwaysOnTop(true);win.setOpacity(floatOpacity);
   }else if(!flag&&normal){
+   saveFloatPosition();
    win.setOpacity(1);win.setBounds(normal.bounds);if(normal.max)win.maximize();win.setAlwaysOnTop(normal.pinned);normal=null;
   }
   return !!normal;
