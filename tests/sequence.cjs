@@ -180,6 +180,11 @@ function checkActions(s,info){
  const best=checkActions(s,info)[0];
  assert(best.enumerated);assert.equal(best.kind,'steal');
  assert(Math.abs(best.win-.6**4/3)<1e-10);
+ // Two points behind, filling K guarantees a draw. Retrieving the joker
+ // still offers a small chance to win but has negative expected reward.
+ const [close,gamble]=checkActions({...s,mine:29},info);
+ assert(close.enumerated&&close.exact&&close.kind==='wild'&&close.draw===1);
+ assert(gamble.kind==='steal'&&gamble.win>0&&gamble.loss>gamble.win);
  assert.deepEqual(P.forecast(s,info,{endgameLimit:1}),P.forecast(s,info,{endgameLimit:0}));
  assert.throws(()=>P.forecast(s,info,{rounds:0}));
  const divergent={...info,candidates:[...info.candidates,{draws:[6,1,...draws.slice(2)],weight:3}]};

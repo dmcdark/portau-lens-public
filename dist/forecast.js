@@ -219,6 +219,15 @@ function run(s,deck,first,playerMode,rand,dealerPolicy,allowPlayerTrades=true){
  }
  return g.scores;
 }
+// A win pays +10000, a draw 0 and a loss -10000, regardless of margin.
+const expectedReward=a=>10000*(a.win-a.loss);
+function compareOutcomes(a,b){
+ const diff=expectedReward(b)-expectedReward(a);
+ if(Math.abs(diff)>1e-6)return diff;
+ if(Math.abs(a.loss-b.loss)>1e-10)return a.loss-b.loss;
+ // Prefer a known finish over an equally rated continuation.
+ return Number(!!b.exact)-Number(!!a.exact);
+}
 function forecastPortau(s,opts={}){
  const b=mask(s.board),w=mask(s.jokers),n=13-count[b],trials=opts.samples||128;
  const model=globalThis.portauWeights;
@@ -258,10 +267,10 @@ function forecastPortau(s,opts={}){
     a.exact=true;a.line=[{kind:a.kind,rank:a.rank,points:a.points}];a.end=[s.mine+a.points,s.theirs];
    }
  }
- return roots.sort((a,b)=>b.win-a.win||b.draw-a.draw||b.delta-a.delta||b.points-a.points);
+ return roots.sort(compareOutcomes);
 }
 globalThis.forecastPortau=forecastPortau;
-const api={rng,pool,partition,run,forecastPortau};
+const api={rng,pool,partition,run,forecastPortau,expectedReward,compareOutcomes};
 globalThis.portauForecast=api;
 if(typeof module!=='undefined')module.exports=api;
 })();
