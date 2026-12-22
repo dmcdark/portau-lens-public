@@ -84,7 +84,7 @@ for(let seed=101;seed<181;seed++){
  let prev=tracker.observe(screen(g,t));
  sparse.observe(screen(g,t));
  for(let i=0;i<120&&g.board.length<13;i++){
-  const a=D.policies[seed%3](R.observe(g),rand,g.trades);
+  const a=D.policies[seed%D.policies.length](R.observe(g),rand,g.trades);
   const consumed=a.kind==='pass'?4:a.kind==='steal'?0:1;
   passes+=+(a.kind==='pass');trades+=+(a.kind==='trade');retrievals+=+(a.kind==='steal');
   R.apply(g,a);
@@ -179,7 +179,7 @@ function checkActions(s,info){
  const info={status:'matched',playerTurn:true,eligible:0,offset:47-draws.length,candidates:[{draws,weight:1}]};
  const best=checkActions(s,info)[0];
  assert(best.enumerated);assert.equal(best.kind,'steal');
- assert(Math.abs(best.win-.6**4/3)<1e-10);
+ assert(Math.abs(best.win-.6**4/D.profiles.length)<1e-10);
  // Two points behind, filling K guarantees a draw. Retrieving the joker
  // still offers a small chance to win but has negative expected reward.
  const [close,gamble]=checkActions({...s,mine:29},info);
@@ -189,5 +189,24 @@ function checkActions(s,info){
  assert.throws(()=>P.forecast(s,info,{rounds:0}));
  const divergent={...info,candidates:[...info.candidates,{draws:[6,1,...draws.slice(2)],weight:3}]};
  assert.deepEqual(P.forecast(s,divergent),P.forecast(s,divergent,{endgameLimit:0}));
+}
+{
+ // When the dealer can cycle three dead cards and redraw, taking
+ // the immediate four points loses. Reclaiming a joker holds a draw.
+ const s={board:[1,2,3,4,7,8,9,10,11,12,13],jokers:[12],me:[2,12,5,9],opp:[7,5,3,10],
+  mine:15,theirs:18,tradeSlots:[0,1,2,3],canTrade:true};
+ const draws=[8,2,7,1,9,11,3,6,1,2,7,9,6,0,3,4,10,8,13,11];
+ const info={status:'matched',playerTurn:true,eligible:4,offset:47-draws.length,candidates:[{draws,weight:1}]};
+ const a=checkActions(s,info);
+ assert.equal(a[0].kind,'steal');assert.equal(a[0].guarantee,'draw');
+ assert.equal(a.find(x=>x.kind==='play').guarantee,'loss');
+ // The dealer deviates and redraws without paying. The next cards
+ // now let us trade for the closing rank before they can respond.
+ const after={...s,board:[...s.board,5],me:[2,12,9,8],opp:draws.slice(1,5),mine:19};
+ const changed=checkActions(after,{...info,offset:info.offset+5,candidates:[{draws:draws.slice(5),weight:1}]});
+ assert.equal(changed[0].kind,'trade');assert.equal(changed[0].guarantee,'win');
+ const win=checkActions({...s,mine:16},info);
+ assert.equal(win[0].guarantee,'win');
+ assert(checkActions(s,{...info,offset:46,candidates:[{draws:[8],weight:1}]}).every(x=>!x.guarantee));
 }
 console.log('PASS weighted continuations, eligibility, multiple exchanges, shared prefixes and endgame branches');

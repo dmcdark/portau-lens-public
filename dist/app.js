@@ -170,7 +170,41 @@ function trackPosition(){
  if(liveActor==='me'&&result.playerTurn===false)return {status:'turn'};
  return result;
 }
-function refresh(persist=true){
+let searchWorker=null,searchDepth=0,searchFailed=false;
+function stopSearch(){
+ searchWorker?.terminate();
+ searchWorker=null;
+}
+function searchFurther(input,info,actions,persist){
+ if(!actions?.length||actions[0].guarantee==='win'||actions.every(a=>a.solved)||
+    !info.candidates.every(c=>c.draws[0]===info.candidates[0].draws[0]))return;
+ let worker;
+ const fail=()=>{
+  if(worker&&worker!==searchWorker)return;
+  stopSearch();searchFailed=true;draw();
+ };
+ try{
+  worker=new Worker('search-worker.js');
+  searchWorker=worker;
+  worker.onerror=fail;
+  worker.onmessageerror=fail;
+  worker.onmessage=({data})=>{
+   // A terminated worker may already have queued a message.
+   if(worker!==searchWorker)return;
+   if(data.done){stopSearch();draw();return}
+   const old=selected?candidates[selected]:null;
+   candidates=data.ranked;
+   selected=old?Math.max(0,candidates.findIndex(a=>a.kind===old.kind&&a.rank===old.rank&&a.slot===old.slot)):0;
+   if(selected>=4)expanded=true;
+   if(data.depth)searchDepth=data.depth;
+   draw();
+   if(persist&&!unsaved&&!appendEntry)saveObservation();
+  };
+  worker.postMessage({input,sequence:info,actions});
+ }catch{fail()}
+}
+function refresh(persist=true,confirmedTurn=false){
+ stopSearch();searchDepth=0;searchFailed=false;
  for(const button of recognizerButtons)button.disabled=pending;
  $('policyControl').hidden=depth!==0;
  selected=0;expanded=false;editor();
@@ -179,6 +213,12 @@ function refresh(persist=true){
  $('gap').textContent=!known?'请填比分':!margin?'平分':(margin<0?'落后 ':'领先 ')+Math.abs(margin)+' 分';
  const ready=liveActor==='me'&&!pending&&!manualWaiting&&state.board.length>0&&state.board.length<13&&known&&!doubts.size&&state.me.length===4&&state.opp.length===4&&state.me.every(Number.isInteger)&&state.opp.every(Number.isInteger)&&!invalidCounts();
  sequence=trackPosition();
+ // Restore only on a new observation or explicit turn confirmation.
+ // Subsequent refreshes must preserve the player's checkbox choices.
+ if(ready&&fromShot&&(appendEntry||confirmedTurn)&&splitAt==null&&sequence?.status==='matched'&&
+    sequence.playerTurn&&sequence.eligible===4&&portauDiscard.lastComplete(readHistory())?.actor==='opp'){
+  freshSlots=[];tradeSlots=portauTrades.tradeCandidates(state);
+ }
  renderTrades(ready,mine,known);
  const input=portauDiscard.attach({...state,mine,theirs,canTrade:$('trade').checked,tradeSlots,freshSlots},discardPile);
  effectivePolicy=depth?'visible-search-v1':selectedPolicy;
@@ -188,6 +228,7 @@ function refresh(persist=true){
   if(ready&&sequence?.status==='matched')sequence={status:'unresolved'};
  }
  candidates=!ready?[]:depth?solvePortau({...state,depth}):ranked||forecastPortau(input,{samples:128});
+ if(!depth&&ranked)searchFurther(input,sequence,ranked,persist);
  renderSequence();
  renderDiscard();
  draw();
@@ -242,8 +283,9 @@ function draw(){
  const faceClass=isPass?' redraw':handRank===0?' joker':'';
  const face=isPass?svg('redraw'):portauCardFace(handRank);
  const inferred=effectivePolicy===sequencePolicy;
- const secondLabel=exact?'本手打出后终局比分':simulation?(inferred?'模拟胜率':'样本胜率'):'推演净分';
- const secondValue=exact?finalScore(m):simulation?(doubts.size||!known?'待核对':pct(m.win)):signed(m.delta);
+ const outcome=p=>({win:'必胜',draw:'保平',loss:'庄家可锁胜'}[p.guarantee]);
+ const secondLabel=exact?'本手打出后终局比分':simulation?outcome(m)?'庄家最优应对':(inferred?'模拟胜率':'样本胜率'):'推演净分';
+ const secondValue=exact?finalScore(m):simulation?(doubts.size||!known?'待核对':outcome(m)||pct(m.win)):signed(m.delta);
  const firstLabel=locked?'可出':isTrade?'换牌扣分':'本手得分';
  const firstValue=locked?(m.kind==='wild'?'✦ '+rank:rank):signed(m.points);
  const feature='<div class="feature'+(danger?' danger':'')+'"><div class="face'+faceClass+'" aria-hidden="true">'+face+'</div><div><div class="bigmove">'+title+'</div><div class="nums"><span>'+firstLabel+'<b>'+firstValue+'</b></span><span>'+secondLabel+'<b>'+secondValue+'</b></span></div></div></div>';
@@ -289,28 +331,31 @@ function draw(){
     const next=sequence.preview[0];
     reason='预计补到 '+show(next.rank)+(next.probability<1?'（权重 '+pct(next.probability)+'）':'')+'，到终局分差平均变化 '+average(m.delta)+' 分。';
    }else reason='本手后还剩 '+(12-state.board.length)+' 个空位。模拟至终局，分差平均变化 '+average(m.delta)+' 分。';
-   sub=m.enumerated?'残局分支推演':inferred?'按推算牌序模拟':(m.samples||'')+(m.samples?' 次模拟':'模拟结果');
+   sub=outcome(m)?'其他庄家打法下的估算':m.enumerated?'残局分支推演':inferred?'按推算牌序模拟':(m.samples||'')+(m.samples?' 次模拟':'模拟结果');
    detail='<div class="outcome"><b>胜 '+pct(m.win)+'</b><b>平 '+pct(m.draw)+'</b><b>负 '+pct(m.loss)+'</b></div>';
-   explain=(m.enumerated?'在匹配牌序的共同部分内，按三种庄家习惯逐步计算至终局。':inferred?'对所有匹配牌序按种子数加权，比较本回合的换牌组合与直接出牌。双方共用牌库。':'')+
+   explain=(outcome(m)?'按当前牌序和可换手牌推演，保平表示至少平局。':m.replyEstimate!=null?'按双方最优应对搜索，未算到终局的部分为估算。':'')+(m.enumerated?'在匹配牌序的共同部分内，按五种庄家习惯逐步计算至终局。':inferred?'对所有匹配牌序按种子数加权，比较本回合的换牌组合与直接出牌。双方共用牌库。':'')+
     '模拟结果尚未用庄家实战校准。100% 也不保证实战获胜。';
  }else{
    sub=selected?'所选走法':doubts.size?'待核对的走法':ties>1?'并列最优 · '+ties+' 种':'推演路径';
    detail=movesLine(m.line);
  }
+ if(searchWorker)sub+=' · 深入推演中';
+ else if(searchDepth&&!outcome(m))sub+=' · 搜索 '+searchDepth+' 回合';
  const back=selected?'<button id="back" class="quiet">回到首选</button>':'';
  $('result').innerHTML=feature+(reason||warning?'<p class="reason">'+(warning?'<span class="down">'+warning+'</span>':'')+reason+'</p>':'')+'<div class="spread row"><h3>'+sub+'</h3>'+back+'</div>'+detail;
  if($('back'))$('back').onclick=()=>{selected=0;draw();$('advice').focus({preventScroll:true})};
  $('choices').hidden=false;
- $('netTitle').textContent=secondLabel;
+ $('netTitle').textContent=live?'结果 / 估算胜率':secondLabel;
  $('compare').innerHTML=candidates.slice(0,expanded?undefined:4).map((p,i)=>{
-   const crown=!i&&!doubts.size&&(live?known&&p.win>0:p.delta>0);
-   const last=live?(p.exact?finalScore(p):pct(p.win)):signed(p.delta);
+   const crown=!i&&!doubts.size&&(live?known&&p.guarantee!=='loss'&&(p.win>0||!!outcome(p)):p.delta>0);
+   const last=live?(p.exact?finalScore(p):outcome(p)||pct(p.win)):signed(p.delta);
    return '<tr data-number="'+i+'" class="'+(i===selected?'sel':'')+'"><td><button aria-pressed="'+(i===selected)+'">'+moveName(p)+(crown?svg('crown'):'')+'</button></td><td>'+signed(p.points)+'</td><td>'+last+'</td></tr>';
  }).join('');
  $('more').hidden=candidates.length<=4;
  $('more').textContent=expanded?'收起':'展开其余 '+(candidates.length-4)+' 种选择';
  $('analysisNotes').hidden=false;
- $('method').textContent=(candidates.limited?'分支较多，已完成 '+candidates.depth+' 步。':'')+explain;
+ const progress=searchFailed?'后台搜索不可用，保留已有建议。':searchWorker?'后台正在深入推演。':'';
+ $('method').textContent=progress+(searchDepth?'已推演 '+searchDepth+' 个回合。':'')+(candidates.limited?'分支较多，已完成 '+candidates.depth+' 步。':'')+explain;
 }
 function change(){demoMode=false;manualWaiting=false;mode=fromShot?'截图校对':'手动牌局';if(fromShot)advise();else notice('');refresh()}
 for(const id of ['mine','theirs'])$(id).oninput=()=>{if(!demoMode)manualWaiting=false;tradeSlots=[];if(fromShot)advise();refresh()};
@@ -355,7 +400,7 @@ $('rankgrid').onclick=e=>{
 
  state[seat][k]=b.dataset.val==='null'?null:Number(b.dataset.val);
  if(fromShot){
-  const tracked=portauTrades.exchangeState(portauDiscard.lastComplete(readHistory()),state,rawScores(),splitAt);
+  const tracked=portauTrades.exchangeState(portauDiscard.lastComplete(readHistory()),state,rawScores(),splitAt,liveActor);
   freshSlots=splitAt!=null?[0,1,2,3].slice(splitAt):tracked.fresh;
   tradeSlots=tradeSlots.filter(i=>!freshSlots.includes(i));
   const code=handCodes?.[seat]?.[k],raw=original?.unassisted?.[seat]?.[k]??original?.state[seat][k],rank=state[seat][k];
@@ -450,12 +495,12 @@ function applyRead(obs,c,review=reviewRead(obs,readHistory())){
  fromShot=true;mode='截图识别';
  const prev=review.prev;
  splitAt=obs.split;handCodes=obs.codes;
- const tracked=portauTrades.exchangeState(prev,state,rawScores(),splitAt);
+ const tracked=portauTrades.exchangeState(prev,state,rawScores(),splitAt,liveActor);
  freshSlots=tracked.fresh;tradeSlots=tracked.eligible;
  original={recognizer:obs.cnn?"cnn":"classic",cnn:obs.cnn,actor:obs.actor,state:snapshotState(obs.state),unassisted:obs.rawHands,unassisted_uncertain:obs.rawUncertain,scores:rawScores(),uncertain:[...doubts],width:c.width,height:c.height,boxes:obs.boxes};
  advise();
 }
-$('myTurn').onclick=()=>{liveActor='me';$('myTurn').hidden=true;refresh()};
+$('myTurn').onclick=()=>{liveActor='me';$('myTurn').hidden=true;refresh(true,true)};
 $('captureStart').hidden=!window.portauDesktop;
 const capture=window.portauDesktop && installCapture({
  useCNN:()=>useCNN,
@@ -463,7 +508,7 @@ const capture=window.portauDesktop && installCapture({
 
  blocked:()=>pending||!!document.querySelector('dialog[open]')||['mine','theirs'].includes(document.activeElement?.id),
  recognize,
- stale:waiting=>{$('result').hidden=waiting;$('choices').hidden=waiting||!candidates.length;$('sequencePanel').hidden=waiting||!sequence;$('discardPanel').hidden=waiting||!discardPile},
+ stale:waiting=>{if(waiting)stopSearch();$('result').hidden=waiting;$('choices').hidden=waiting||!candidates.length;$('sequencePanel').hidden=waiting||!sequence;$('discardPanel').hidden=waiting||!discardPile},
  accept:(canvas,obs,native,confirmed)=>{
   if(!flushEntry())return false;
   const entries=book.current()?.entries||[];
@@ -582,8 +627,8 @@ function saveObservation(){
  if(pending||demoMode||manualWaiting)return;
  if(!fromShot&&!state.board.length&&![...state.me,...state.opp].some(x=>x!=null))return;
  const incomplete=fromShot&&['me','opp'].some(s=>state[s].some((x,i)=>x===null&&doubts.has(s+i)));
- const actions=incomplete?[]:candidates.map(({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated})=>
-     ({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated}));
+ const actions=incomplete?[]:candidates.map(({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated,guarantee,replyEstimate})=>
+     ({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated,guarantee,replyEstimate}));
  const previous=book.current()?.entries;
  const prior=previous?.at(appendEntry?-1:-2);
  if(!observedTurn||mode!=='实时识别'){
@@ -601,7 +646,7 @@ function saveObservation(){
     next:sequence.preview?.[0]}:null,
    model_version:depth?'visible-search-v1':globalThis.portauWeights?.model_id||'margin32-b230e01',can_trade:actions.some(a=>a.kind==='trade'),
    trade_enabled:$('trade').checked,trade_slots:[...tradeSlots],fresh_slots:[...freshSlots],
-   recommendation:actions[0]||null,candidates:actions,actual_action:null};
+   search_depth:searchDepth||undefined,recommendation:actions[0]||null,candidates:actions,actual_action:null};
  unsaved={row,append:appendEntry};
  flushEntry();
 }
