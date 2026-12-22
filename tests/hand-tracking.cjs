@@ -35,3 +35,15 @@ const start=screen(deal(7),0);
 const wrong={...start,scores:{player:1,dealer:0}};
 assert.equal(D.reviewScan([start],wrong).conflict,true);
 assert.equal(D.reviewScan([start],start).conflict,false);
+
+{
+ const state={me:[3,5,6,8],opp:[1,2,4,7],board:[1,2,4,7],jokers:[]};
+ const prev={state,scores:{player:8,dealer:6},actor:'opp',fresh_slots:[3]};
+ const next={...state,opp:[9,3,5,10]};
+ for(const dealer of [6,3]){
+  const scores={player:8,dealer};
+  assert.deepEqual(exchangeState(prev,next,scores,null,'me'),{fresh:[],eligible:[0,1,2,3]});
+  assert.deepEqual(exchangeState(prev,next,scores,null,'opp').eligible,[]);
+  assert.deepEqual(exchangeState(prev,next,scores,3,'me').eligible,[]);
+ }
+}
