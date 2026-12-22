@@ -30,6 +30,10 @@ assert.deepEqual(S.infer([row(deal(129))]).candidates.map(c=>c.weight),[8,2,1]);
 {
  const g=deal(357392),start=row(g),tracker=S.createTracker();
  const prior=tracker.observe(start);
+ assert.deepEqual(S.drawOptions(prior.candidates,0),[{rank:0,probability:293/294},{rank:5,probability:1/294}]);
+ assert.deepEqual(S.drawOptions(prior.candidates,1),[{rank:4,probability:1}]);
+ assert.deepEqual(S.drawOptions([{draws:[7],weight:4},{draws:[3],weight:3},{draws:[3],weight:2}],0),
+  [{rank:3,probability:5/9},{rank:7,probability:4/9}]);
  assert.equal(prior.preview[0].probability,293/294);
  assert.equal(prior.preview[0].rank,0);
  assert.equal(g.deck.at(-1),5); // The less frequent candidate actually occurred.

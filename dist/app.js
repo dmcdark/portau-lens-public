@@ -110,6 +110,12 @@ const sequenceMessage={
 };
 const cardFace=r=>r===0?'✦':show(r);
 const previewFace=({rank,probability})=>cardFace(rank)+(probability<1?'?':'');
+function drawWeights(i){
+ const options=portauSequence.drawOptions(sequence.candidates,i);
+ const labels=options.map(({rank,probability:p})=>
+  show(rank)+' '+(p<.0005?'<0.1%':p>.9995&&p<1?'>99.9%':pct(p)));
+ return labels.join(' / ');
+}
 function renderDiscard(){
  const panel=$('discardPanel'),head=$('discardStatus'),body=$('discardList');
  head.textContent=body.textContent='';
@@ -143,12 +149,12 @@ function renderSequence(){
  node('b',status,(origin?'还原开局 · ':'')+(rows.length===1?'唯一匹配':rows.length+' 种候选'));
  preview.forEach((entry,i)=>{
   const cell=node('li',cards,previewFace(entry),entry.probability<1?'uncertain':'');
-  cell.title=(i?'第 '+(i+1)+' 张':'下一张')+' · '+show(entry.rank)+(entry.probability<1?' · 候选权重 '+pct(entry.probability):'');
+  cell.title=(i?'第 '+(i+1)+' 张':'下一张')+' · '+(entry.probability<1?'候选权重 '+drawWeights(i):show(entry.rank));
   cell.setAttribute('aria-label',cell.title);
  });
  details.querySelector('summary').textContent='查看剩余 '+(47-offset)+' 张'+(preview.some(x=>x.probability<1)?' · ? 表示有分歧':'');
  const list=$('sequenceList');
- node('p',list,'双方按从左到右的顺序共用牌库。✦ 表示小丑。'+(rows.length>1?'预览显示权重最高的一组。':''));
+ node('p',list,'双方按从左到右的顺序共用牌库。✦ 表示小丑。'+(rows.length>1?'预览按每个位置合并同点数的权重，完整牌序见下方。':''));
  rows.forEach((r,i)=>{
   if(rows.length>1)node('b',list,'候选 '+(i+1)+' · 权重 '+pct(r.weight/total));
   const line=node('div',list,null,'stockLine');
@@ -179,29 +185,24 @@ function searchFurther(input,info,actions,persist){
  if(!actions?.length||actions[0].guarantee==='win'||actions.every(a=>a.solved)||
     !info.candidates.every(c=>c.draws[0]===info.candidates[0].draws[0]))return;
  let worker;
- const fail=()=>{
-  if(worker&&worker!==searchWorker)return;
-  stopSearch();searchFailed=true;draw();
+ const finish=(result)=>{
+  if(worker!==searchWorker)return;
+  stopSearch();
+  searchFailed=!result;
+  candidates=result?.ranked??actions;
+  searchDepth=result?.depth??0;
+  draw();
+  if(persist&&!unsaved&&!appendEntry)saveObservation();
  };
  try{
   worker=new Worker('search-worker.js');
   searchWorker=worker;
-  worker.onerror=fail;
-  worker.onmessageerror=fail;
-  worker.onmessage=({data})=>{
-   // A terminated worker may already have queued a message.
-   if(worker!==searchWorker)return;
-   if(data.done){stopSearch();draw();return}
-   const old=selected?candidates[selected]:null;
-   candidates=data.ranked;
-   selected=old?Math.max(0,candidates.findIndex(a=>a.kind===old.kind&&a.rank===old.rank&&a.slot===old.slot)):0;
-   if(selected>=4)expanded=true;
-   if(data.depth)searchDepth=data.depth;
-   draw();
-   if(persist&&!unsaved&&!appendEntry)saveObservation();
-  };
+  worker.onerror=worker.onmessageerror=()=>finish(null);
+  worker.onmessage=({data})=>finish(data);
   worker.postMessage({input,sequence:info,actions});
- }catch{fail()}
+ }catch{
+  stopSearch();searchFailed=true;
+ }
 }
 function refresh(persist=true,confirmedTurn=false){
  stopSearch();searchDepth=0;searchFailed=false;
@@ -256,6 +257,10 @@ function draw(){
  const method=live?'按当前比分和明牌模拟到终局，考虑随机补牌。':'只看现有手牌，不计补牌和付费换牌。净分是本次推演中我方得分减去对手得分。';
  $('analysisNotes').hidden=true;
  $('choices').hidden=true;
+ if(searchWorker){
+  $('result').innerHTML='<div class="noact"><h3>正在推演…</h3>完成后显示出牌建议。</div>';
+  return;
+ }
  if(full||missing||noMove||unidentified||pending){
    const [title,desc]=pending?['正在识别','正在定位桌面和双方手牌…']:full?['牌局已结束',known?'我方 '+mine+' 分，对手 '+theirs+' 分。':'13 个牌位均已填满。']:unidentified?['请先补全手牌','点击带问号的空白手牌，选择截图中的点数。']:missing?['等待牌局','导入截图，或手动填写牌位、手牌和比分。']:liveActor!=='me'?[liveActor==='opp'?'等待庄家行动':'请确认行动方','轮到你且画面稳定时，可点「确认我方回合」。']:['请核对当前牌面',!known?'请填写双方比分。':invalidCounts()?'同点数牌或小丑超过四张，请检查手牌与桌面。':doubts.size?'请确认带问号的手牌和桌面位置。':'请补全双方各四张手牌。'];
    $('result').innerHTML=manualWaiting?'<div class="noact"><h3>请录入下一手</h3>按新画面更新手牌、桌面和比分。</div>':
@@ -339,12 +344,11 @@ function draw(){
    sub=selected?'所选走法':doubts.size?'待核对的走法':ties>1?'并列最优 · '+ties+' 种':'推演路径';
    detail=movesLine(m.line);
  }
- if(searchWorker)sub+=' · 深入推演中';
- else if(searchDepth&&!outcome(m))sub+=' · 搜索 '+searchDepth+' 回合';
+ if(searchDepth&&!outcome(m))sub+=' · 搜索 '+searchDepth+' 回合';
  const back=selected?'<button id="back" class="quiet">回到首选</button>':'';
  $('result').innerHTML=feature+(reason||warning?'<p class="reason">'+(warning?'<span class="down">'+warning+'</span>':'')+reason+'</p>':'')+'<div class="spread row"><h3>'+sub+'</h3>'+back+'</div>'+detail;
  if($('back'))$('back').onclick=()=>{selected=0;draw();$('advice').focus({preventScroll:true})};
- $('choices').hidden=false;
+ $('choices').hidden=$('result').hidden;
  $('netTitle').textContent=live?'结果 / 估算胜率':secondLabel;
  $('compare').innerHTML=candidates.slice(0,expanded?undefined:4).map((p,i)=>{
    const crown=!i&&!doubts.size&&(live?known&&p.guarantee!=='loss'&&(p.win>0||!!outcome(p)):p.delta>0);
@@ -354,7 +358,7 @@ function draw(){
  $('more').hidden=candidates.length<=4;
  $('more').textContent=expanded?'收起':'展开其余 '+(candidates.length-4)+' 种选择';
  $('analysisNotes').hidden=false;
- const progress=searchFailed?'后台搜索不可用，保留已有建议。':searchWorker?'后台正在深入推演。':'';
+ const progress=searchFailed?'后台搜索不可用，保留已有建议。':'';
  $('method').textContent=progress+(searchDepth?'已推演 '+searchDepth+' 个回合。':'')+(candidates.limited?'分支较多，已完成 '+candidates.depth+' 步。':'')+explain;
 }
 function change(){demoMode=false;manualWaiting=false;mode=fromShot?'截图校对':'手动牌局';if(fromShot)advise();else notice('');refresh()}
@@ -508,7 +512,7 @@ const capture=window.portauDesktop && installCapture({
 
  blocked:()=>pending||!!document.querySelector('dialog[open]')||['mine','theirs'].includes(document.activeElement?.id),
  recognize,
- stale:waiting=>{if(waiting)stopSearch();$('result').hidden=waiting;$('choices').hidden=waiting||!candidates.length;$('sequencePanel').hidden=waiting||!sequence;$('discardPanel').hidden=waiting||!discardPile},
+ stale:waiting=>{$('result').hidden=waiting;$('choices').hidden=waiting||!!searchWorker||!candidates.length;$('sequencePanel').hidden=waiting||!sequence;$('discardPanel').hidden=waiting||!discardPile},
  accept:(canvas,obs,native,confirmed)=>{
   if(!flushEntry())return false;
   const entries=book.current()?.entries||[];
@@ -627,7 +631,7 @@ function saveObservation(){
  if(pending||demoMode||manualWaiting)return;
  if(!fromShot&&!state.board.length&&![...state.me,...state.opp].some(x=>x!=null))return;
  const incomplete=fromShot&&['me','opp'].some(s=>state[s].some((x,i)=>x===null&&doubts.has(s+i)));
- const actions=incomplete?[]:candidates.map(({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated,guarantee,replyEstimate})=>
+ const actions=incomplete||searchWorker?[]:candidates.map(({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated,guarantee,replyEstimate})=>
      ({kind,rank,slot,points,win,draw,loss,delta,end,samples,enumerated,guarantee,replyEstimate}));
  const previous=book.current()?.entries;
  const prior=previous?.at(appendEntry?-1:-2);
@@ -895,7 +899,7 @@ function syncFloat(){
  label.textContent=label.hidden?'':sequence.status==='matched'?'公共牌库　'+sequence.preview.slice(0,6).map(previewFace).join('　'):
   (candidates.length?'随机模拟 · ':'')+sequenceMessage[sequence.status];
  $('floatStatus').textContent=result.hidden?$('captureStatus').textContent:
-  (result.querySelector('.noact')?.innerText||$('captureStatus').textContent);
+  searchWorker?'等待计算完成':(result.querySelector('.noact')?.innerText||$('captureStatus').textContent);
 }
 compact.onclick=()=>floatMode(true);$('expandPanel').onclick=()=>floatMode(false);
 const observer=new MutationObserver(()=>{if(!$('floatPanel').hidden)syncFloat()});

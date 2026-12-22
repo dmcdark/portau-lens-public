@@ -184,6 +184,18 @@ function advance(from,to,rows){
  }
  return out;
 }
+// Different continuations can agree on the same card at a given position.
+function drawOptions(candidates,i){
+ const weights=new Map();
+ let total=0;
+ for(const {draws,weight} of candidates){
+  const rank=draws[i];
+  if(rank===undefined)continue;
+  weights.set(rank,(weights.get(rank)||0)+weight);
+  total+=weight;
+ }
+ return Array.from(weights,([rank,n])=>({rank,probability:n/total})).sort((a,b)=>b.probability-a.probability);
+}
 function distribution(rows,origin){
  const options=new Map(),offset=rows[0].offset;
  if(rows.some(row=>row.offset!==offset))return {status:'gap'};
@@ -194,10 +206,7 @@ function distribution(rows,origin){
  }
  const candidates=[...options.values()].sort((a,b)=>b.weight-a.weight);
  const total=candidates.reduce((n,row)=>n+row.weight,0);
- const preview=candidates[0].draws.slice(0,8).map((rank,i)=>{
-  const agreed=candidates.reduce((n,row)=>n+(row.draws[i]===rank?row.weight:0),0);
-  return {rank,probability:agreed/total};
- });
+ const preview=candidates[0].draws.slice(0,8).map((_,i)=>drawOptions(candidates,i)[0]);
  const turns=rows.flatMap(row=>row.turns);
  return {status:offset>=47?'exhausted':'matched',candidates,offset,total,preview,origin,
   playerTurn:turns.some(t=>t<5),eligible:4-Math.max(0,...turns.filter(t=>t<5))};
@@ -235,7 +244,7 @@ function infer(entries){
  for(const row of entries)result=tracker.observe(row);
  return result;
 }
-const api={prepare,lookup,createTracker,infer,frame,sameFrame};
+const api={prepare,lookup,drawOptions,createTracker,infer,frame,sameFrame};
 globalThis.portauSequence=api;
 if(typeof module!=='undefined')module.exports=api;
 })();

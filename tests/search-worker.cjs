@@ -35,10 +35,23 @@ globalThis.self={postMessage:m=>messages.push(structuredClone(m))};
 globalThis.importScripts=(...files)=>files.forEach(f=>require('../dist/'+f));
 require('../dist/search-worker.js');
 self.onmessage({data:{input:state,sequence:info,actions:P.forecast(state,info,{endgameLimit:0})}});
-assert.deepEqual(messages.at(-1),{done:true});
+assert.equal(messages.length,1);
 const best=messages[0].ranked[0];
 assert.equal(best.guarantee,'win');
 assert.equal(best.kind,'trade');
 assert.equal(best.follow[0].kind,'trade');
 assert.equal(best.follow[0].rank,state.me[1-best.slot]);
+// Intermediate rankings must never reach the UI.
+const deepen=P.deepen;
+try{
+ P.deepen=(_s,_q,_a,publish)=>{
+  publish([{kind:'play',rank:10}],4);
+  publish([{kind:'wild',rank:3}],6);
+ };
+ self.onmessage({data:{input,sequence,actions}});
+ assert.deepEqual(messages.slice(1),[{ranked:[{kind:'wild',rank:3}],depth:6}]);
+ P.deepen=()=>{};
+ self.onmessage({data:{input,sequence,actions}});
+ assert.deepEqual(messages.slice(2),[{ranked:actions,depth:0}]);
+}finally{P.deepen=deepen}
 console.log('PASS opening deepening, timeout, turn guard and worker endgame');

@@ -1,8 +1,10 @@
 'use strict';
 importScripts('rules.js','observed-dealer.js','model.js','forecast.js','sequence-policy.js');
 self.onmessage=({data:{input,sequence,actions}})=>{
- portauSequencePolicy.deepen(input,sequence,actions,(ranked,depth)=>{
-  self.postMessage({ranked,depth});
+ let ranked=actions,depth=0;
+ portauSequencePolicy.deepen(input,sequence,actions,(next,completed)=>{
+  ranked=next;
+  if(completed)depth=completed;
  });
- self.postMessage({done:true});
+ self.postMessage({ranked,depth});
 };
