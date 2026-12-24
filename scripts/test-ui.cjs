@@ -24,6 +24,13 @@ async function exercise(url){
  const text=id=>run('document.getElementById('+JSON.stringify(id)+').textContent');
  const read=()=>run("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('portau.lens.match.'))))");
  const edit=(id,value,event='input')=>run("(()=>{const el=document.getElementById('"+id+"');el.value='"+value+"';el.dispatchEvent(new Event('"+event+"'))})()");
+ async function waitForAdvice(){
+  for(let i=0;i<100;i++){
+   if(await run("!document.getElementById('result').textContent.includes('正在推演')"))return;
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  assert.fail('Timed out waiting for final search result');
+ }
  async function card(seat,index,rank){
   await click('#'+seat+' [data-idx="'+index+'"]');await click('#rankgrid [data-val="'+rank+'"]');
  }
@@ -33,10 +40,18 @@ async function exercise(url){
  }
  wc.on('console-message',event=>{if(event.level==='error')errors.push(event.message)});
  await load();
- assert(await run("document.querySelector('footer').textContent.includes('0.8.3')"));
+ assert(await run("document.querySelector('footer').textContent.includes('0.8.4')"));
  assert.equal(await run("document.querySelector('#policySelect').value"),'sequence-dealer-v1');
- assert(await run("document.querySelector('[data-recognizer=cnn]').getAttribute('aria-pressed')==='true'"));
- for(const id of ['captureStart','pin','compact','liveOptions','liveHelp'])
+ const selected=()=>run("Array.from(document.querySelectorAll('[data-recognizer][aria-pressed=true]'),b=>b.dataset.recognizer)");
+ assert.deepEqual(await selected(),['hybrid']);
+ for(const mode of ['cnn','classic','hybrid']){
+  await click('[data-recognizer='+mode+']');
+  await load();
+  assert.deepEqual(await selected(),[mode]);
+ }
+ assert(await run("!document.querySelector('#saveOriginals,#liveOptions,#liveHelp')"));
+ assert(await run("!window.portauDesktop?.saveLiveLabel"));
+ for(const id of ['captureStart','pin','compact'])
   assert.equal(await run("document.getElementById('"+id+"').hidden"),!desktop,id);
  await click('#board [data-rank="1"]');
  for(const [i,r] of [2,4,6,11,5,7,7,12].entries())await card(i<4?'me':'opp',i%4,r);
@@ -76,6 +91,8 @@ async function exercise(url){
  assert.equal(second.sequence.drawn,2);assert.equal(second.sequence.count,1);
  assert.equal(second.sequence.next.rank,12);assert.equal(second.sequence.origin,0);
  await click('#tradeSlots input');
+ await waitForAdvice();
+ assert(!(await text('method')).includes('后台搜索不可用'));
  assert((await read()).entries.at(-1).candidates.some(a=>a.kind==='trade'));
  if(desktop){
   await click('#compact');await resize(454,206);
@@ -128,12 +145,13 @@ async function exercise(url){
   await run("(async()=>{const blob=await(await fetch('data:image/webp;base64,"+data+"')).blob();"+
    "const dt=new DataTransfer();dt.items.add(new File([blob],'opening.webp',{type:'image/webp'}));"+
    "const el=document.getElementById('uploadFile');el.files=dt.files;el.dispatchEvent(new Event('change'))})()");
-  for(const recognizer of ['cnn','classic']){
-   if(recognizer==='classic')await click('[data-recognizer=classic]');
+  for(const recognizer of ['hybrid','cnn','classic']){
+   if(recognizer!=='hybrid')await click('[data-recognizer='+recognizer+']');
    for(let i=0;i<120;i++){
     if(await run("document.querySelector('#mode').textContent==='截图识别'"))break;
     await new Promise(r=>setTimeout(r,100));
    }
+   await waitForAdvice();
    const current=(await read()).entries.at(-1);
    assert.equal(current.recognizer,recognizer,await text('notice'));
    assert.equal(current.sequence?.status,'matched',await text('notice'));

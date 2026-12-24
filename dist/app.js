@@ -54,6 +54,14 @@ function points(r){
  while(hi<14&&!state.board.includes(hi))hi++;
  return lo===0||hi===14?2:r-lo===hi-r?7:4;
 }
+function recognitionHint(seat,i){
+ if(!fromShot||original?.recognizer!=='hybrid')return '';
+ const stats=original.cnn?.[(seat==='me'?0:4)+i];
+ if(!Number.isFinite(stats?.confidence))return '';
+ const source={both:'两种算法一致',classic:'采用传统识别',corners:'采用对角牌点',cnn:'采用 CNN',conflict:'结果冲突，请核对',review:'证据不足，请核对'};
+ const label=rank=>Number.isInteger(rank)?show(rank):'未知';
+ return '识别结果 · 传统 '+label(stats.template)+' · CNN '+label(stats.rank)+'（'+pct(stats.confidence)+'） · '+(source[stats.source]||'请核对');
+}
 function editor(){
  $('mode').textContent=mode;
  $('jokerMode').setAttribute('aria-pressed',markJoker);
@@ -70,6 +78,9 @@ function editor(){
    const face=r===null?show(r):portauCardFace(r);
    return '<button aria-haspopup="dialog" class="handcard'+(r===null?' empty':'')+(d?' unsure':'')+(r===0?' joker':'')+'" data-idx="'+i+'" aria-label="'+n+' '+(r===null?'未指定':show(r))+(d?'，请核对':'')+'">'+face+'</button>';
   }).join('');
+  if(original?.recognizer==='hybrid'){
+   for(const button of $(seat).children)button.title=recognitionHint(seat,Number(button.dataset.idx));
+  }
  }
 }
 const tradeName=m=>show(m.rank)+(Number.isInteger(m.slot)?'（第 '+(m.slot+1)+' 张）':'');
@@ -456,20 +467,24 @@ document.addEventListener('drop',e=>{
  e.preventDefault();dragging=0;drag(false);const f=e.dataTransfer.files[0];if(f)load(f)
 });
 const recognizerButtons=$('recognitionMode').querySelectorAll('button');
-let useCNN=true;
-try{useCNN=localStorage.getItem('portau.recognizer')!=='classic'}catch{}
+let recognizer='hybrid';
+try{
+ const saved=localStorage.getItem('portau.recognizer');
+ if(['classic','cnn','hybrid'].includes(saved))recognizer=saved;
+}catch{}
 function renderRecognizer(){
  for(const button of recognizerButtons){
-   button.setAttribute('aria-pressed',String((button.dataset.recognizer==='cnn')===useCNN));
+   button.setAttribute('aria-pressed',String(button.dataset.recognizer===recognizer));
  }
 
 }
 renderRecognizer();
 async function recognize(img,actor){
- const x=scanPortau(img,personalCourts,{actor,cnn:useCNN});
+ const selected=recognizer;
+ const x=scanPortau(img,personalCourts,{actor,cnn:selected==='cnn'});
  if(actor!=null&&x.placementGlow)return {placementGlow:true};
- if(useCNN&&actor==null)x.actor=await captionActor($('shot'),x.actor);
- const hands=useCNN?classifyHands(img,x):null;
+ if(selected!=='classic'&&actor==null)x.actor=await captionActor($('shot'),x.actor,selected);
+ const hands=selected==='classic'?null:classifyHands(img,x,selected);
  let score={me:null,opp:null};
  try{score=readPortauScores(img)}catch{}
  const cnn=hands?await hands:null;
@@ -482,7 +497,7 @@ async function recognize(img,actor){
   x[seat].forEach((card,i)=>{if(card.rawUnsure)rawUncertain.push(seat+i)});
  }
  const split=portauTrades.handSplit(x.me.map(b=>b.box));
- return {cnn,actor:x.actor,placementGlow:x.placementGlow,split,rawHands,codes,rawUncertain,boxes:{me:x.me.map(b=>b.box),opp:x.opp.map(b=>b.box),board:x.board.map(b=>b.box)},state:{board:x.board.filter(b=>b.taken).map(b=>b.rank),jokers:x.board.filter(b=>b.joker).map(b=>b.rank),
+ return {recognizer:cnn?selected:'classic',fallback:selected==='hybrid'&&!cnn,cnn,actor:x.actor,placementGlow:x.placementGlow,split,rawHands,codes,rawUncertain,boxes:{me:x.me.map(b=>b.box),opp:x.opp.map(b=>b.box),board:x.board.map(b=>b.box)},state:{board:x.board.filter(b=>b.taken).map(b=>b.rank),jokers:x.board.filter(b=>b.joker).map(b=>b.rank),
   me:x.me.map(b=>b.rank),opp:x.opp.map(b=>b.rank)},score,uncertain};
 }
 function readHistory(){
@@ -501,13 +516,14 @@ function applyRead(obs,c,review=reviewRead(obs,readHistory())){
  splitAt=obs.split;handCodes=obs.codes;
  const tracked=portauTrades.exchangeState(prev,state,rawScores(),splitAt,liveActor);
  freshSlots=tracked.fresh;tradeSlots=tracked.eligible;
- original={recognizer:obs.cnn?"cnn":"classic",cnn:obs.cnn,actor:obs.actor,state:snapshotState(obs.state),unassisted:obs.rawHands,unassisted_uncertain:obs.rawUncertain,scores:rawScores(),uncertain:[...doubts],width:c.width,height:c.height,boxes:obs.boxes};
+ original={recognizer:obs.recognizer,cnn:obs.cnn,actor:obs.actor,state:snapshotState(obs.state),unassisted:obs.rawHands,unassisted_uncertain:obs.rawUncertain,scores:rawScores(),uncertain:[...doubts],width:c.width,height:c.height,boxes:obs.boxes};
  advise();
+ if(obs.fallback)notice('CNN 暂不可用，本次使用传统识别。'+$('notice').textContent);
 }
 $('myTurn').onclick=()=>{liveActor='me';$('myTurn').hidden=true;refresh(true,true)};
 $('captureStart').hidden=!window.portauDesktop;
 const capture=window.portauDesktop && installCapture({
- useCNN:()=>useCNN,
+ getRecognizer:()=>recognizer,
  stopped:()=>{livePrior=null;$('myTurn').hidden=true},
 
  blocked:()=>pending||!!document.querySelector('dialog[open]')||['mine','theirs'].includes(document.activeElement?.id),
@@ -537,10 +553,10 @@ const capture=window.portauDesktop && installCapture({
 });
 for(const button of recognizerButtons){
  button.onclick=async()=>{
-   const next=button.dataset.recognizer==='cnn';
-   if(next===useCNN||pending||!flushEntry())return;
-   useCNN=next;
-   try{localStorage.setItem('portau.recognizer',next?'cnn':'classic')}catch{}
+   const next=button.dataset.recognizer;
+   if(next===recognizer||pending||!flushEntry())return;
+   recognizer=next;
+   try{localStorage.setItem('portau.recognizer',next)}catch{}
    renderRecognizer();
    if(capture?.rescan())return;
    if(!sourceImage||$('preview').hidden)return;

@@ -54,4 +54,8 @@ try{
  self.onmessage({data:{input,sequence,actions}});
  assert.deepEqual(messages.slice(2),[{ranked:actions,depth:0}]);
 }finally{P.deepen=deepen}
+globalThis.importScripts=()=>{throw new DOMException('Interrupted','NetworkError')};
+self.onmessage({data:{input,sequence,actions}});
+assert.equal(messages.length,4);
+assert.equal(messages.at(-1),null);
 console.log('PASS opening deepening, timeout, turn guard and worker endgame');

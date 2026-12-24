@@ -57,7 +57,7 @@ async function test() {
   await pending;
   assert.equal(start.disabled,false);
   assert.match(doc.getElementById('captureStatus').textContent,/cancelled/);
-  assert.equal(doc.getElementById('saveOriginals').checked,false);
+  assert.equal(elements.has('saveOriginals'),false,'offline capture must not request original image storage');
   let resolveFirst,resolveSecond;
   mediaDevices.getDisplayMedia=()=>new Promise(resolve=>{resolveFirst=resolve});
   const first=start.onclick();
